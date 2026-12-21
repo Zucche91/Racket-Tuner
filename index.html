@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f3d2e">
+<title>Racket Tuner – personalizzazione racchette</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Racket Tuner">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{--g:#0f3d2e;--g2:#17694c;--acc:#d8ff3e;--bg:#f4f6f3;--card:#fff;--tx:#18221d;--mu:#6b7a72;--bd:#dfe5e0;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--g);color:#fff;padding:12px 16px calc(0px) ;position:sticky;top:0;z-index:5}
+header h1{margin:0 0 8px;font-size:19px}header h1 span{color:var(--acc)}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+.tab{background:none;border:0;color:#cfe3d9;padding:9px 12px;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer}
+.tab.on{color:#fff;border-color:var(--acc);font-weight:600}
+main{max-width:1150px;margin:0 auto;padding:14px}
+.pane{display:none}.pane.on{display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 8px}h4{margin:14px 0 6px;font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px}
+input,select,textarea{font:inherit;padding:8px 9px;border:1px solid var(--bd);border-radius:8px;background:#fff;color:var(--tx);min-width:0}
+input[type=checkbox]{width:18px;height:18px}
+button{font:inherit;background:var(--g2);color:#fff;border:0;border-radius:8px;padding:8px 13px;cursor:pointer}
+button.ghost{background:#eef3ef;color:var(--g)}button:hover{filter:brightness(1.08)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.lead{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:8px;border:1px dashed var(--bd);border-radius:9px;margin-bottom:6px}
+.lead label{width:90px}.lead select{flex:1;min-width:160px}
+.muted{color:var(--mu)}.small{font-size:12px}.warn{color:var(--red);font-weight:500}.big{font-size:20px}
+table.res{width:100%;border-collapse:collapse;font-size:14px}table.res th,table.res td{padding:7px 6px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+table.res th{font-size:12px;color:var(--mu);font-weight:600}tr.neg td{color:var(--red)}
+.feel{list-style:none;padding:0;margin:0}.feel li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--bd);font-size:13px}
+#rk{width:100%;max-height:560px;cursor:crosshair;touch-action:manipulation}
+#rk .hoop{fill:none;stroke:#29323a;stroke-width:14}#rk .bed{fill:#f1f6ef;stroke:#c9d4cc}
+#rk .hdl{fill:#29323a}#rk .thr{stroke:#29323a;stroke-width:12;fill:none;stroke-linecap:round}
+#rk .clk{font-size:12px;fill:var(--mu);text-anchor:middle}#rk .lbl{font-size:11px;fill:var(--mu)}#rk .lbl.n{fill:var(--g2);font-weight:700}
+#rk .axis{stroke:#999;stroke-dasharray:4 3}#rk .bp0{fill:#888}#rk .bp1{fill:var(--g2)}
+#rk .cop0{stroke:#999;stroke-dasharray:6 4;stroke-width:2}#rk .cop1{stroke:var(--g2);stroke-dasharray:6 4;stroke-width:2}
+#rk .pb{fill:#8a8f95;stroke:#fff;stroke-width:2}
+.scroll{overflow-x:auto}
+table.db{border-collapse:collapse;width:100%;font-size:13px;min-width:900px}table.db th,table.db td{padding:6px 5px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+table.db th{position:sticky;top:0;background:#eef3ef;cursor:pointer;font-size:12px}table.db th:hover{color:var(--g2)}
+.act button{padding:3px 8px;margin-right:2px}.act a{font-size:12px;color:var(--g2)}
+.note{color:#b8860b;cursor:help}
+.grid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}.grid4 small{display:block;color:var(--mu)}
+.dev{color:#b8860b}.ch{margin-bottom:4px}
+.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--tx);padding:4px 0}
+.setup{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--bd)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(80px);background:#18221d;color:#fff;padding:10px 16px;border-radius:10px;transition:.25s;z-index:20;max-width:90vw;opacity:0;pointer-events:none}
+#toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+textarea{width:100%;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+details summary{cursor:pointer;color:var(--g2);margin:6px 0}
+.info p,.info li{max-width:820px}
+.gauges{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center}.gg svg{width:100%;max-width:56px}.gg small{display:block;font-size:11px;color:var(--mu)}.gg b{font-size:12px}.gg b.up{color:#c0392b}.gg b.dn{color:#2f7fd1}
+.gb{fill:none;stroke:#eee;stroke-width:5}.gf{fill:none;stroke-width:5;stroke-linecap:round}.gg text{font-size:13px;font-weight:700;text-anchor:middle}
+.five td.bar{position:relative;width:35%}.five td.bar span{position:absolute;top:45%;height:7px;border-radius:4px}.five td.bar:before{content:"";position:absolute;left:5%;right:5%;top:52%;height:2px;background:#eee}
+#vf input{width:80px;padding:4px}.map{width:100%;max-width:440px;display:block;margin:auto}.mq{font-size:9px;font-weight:600}.mof{fill:#888;opacity:.55}.mon{fill:#111;stroke:#fff}.ml{font-size:8px;font-weight:600}
+button.ghost.on{background:var(--g2);color:#fff}.fig{width:100%;max-width:220px;display:block;margin:6px 0}.step h3{margin-top:0}
+.jbar{height:10px;background:#eee;border-radius:6px;overflow:hidden}.jbar span{display:block;height:100%}.mapbox{margin-bottom:10px}
+@media(max-width:600px){.gauges{grid-template-columns:repeat(3,1fr)}}
+/* ===== v5: aspetto e layout responsive (iPhone / tablet-pieghevoli / PC) ===== */
+:root{--g:#0f3d2e;--g2:#17694c;--acc:#d8ff3e;--bg:#eef2ee;--sh:0 6px 24px rgba(15,61,46,.08)}
+html{-webkit-text-size-adjust:100%}
+body{background:radial-gradient(900px 400px at 100% -10%,#d8ff3e22,transparent),var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+header{background:linear-gradient(135deg,#0b2f23,#17694c);padding:calc(10px + env(safe-area-inset-top)) 16px 0;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+header h1{font-size:20px;letter-spacing:-.01em}
+.tab{border-radius:10px 10px 0 0;padding:10px 13px}.tab.on{background:#ffffff14}
+main{padding:14px max(14px,env(safe-area-inset-left)) 24px max(14px,env(safe-area-inset-right))}
+.card{border:0;border-radius:16px;box-shadow:var(--sh)}
+input,select,textarea{font-size:16px;border-radius:10px;padding:9px 10px}
+button{border-radius:10px;padding:10px 14px;font-weight:600}
+button:active{transform:scale(.97)}
+/* studio */
+.st{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);gap:12px;align-items:start}
+.st-rk{background:radial-gradient(circle at 50% 28%,#1f5a43,#0b2f23 72%);border-radius:16px;padding:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.st-rk svg{display:block;width:100%;height:auto;max-height:62vh;cursor:ns-resize}
+.st-stats{display:grid;grid-template-columns:1fr;gap:7px}
+.st-s{background:#f6f9f6;border-radius:12px;padding:7px 10px}
+.st-s small{display:block;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
+.st-s b{font-size:19px;font-variant-numeric:tabular-nums}.st-s i{font-style:normal;font-size:12px;margin-left:4px}
+.st-s i.up{color:#17694c}.st-s i.dn{color:#c0392b}
+.st-where{margin-top:8px;background:linear-gradient(135deg,#d8ff3e55,#d8ff3e22);border-radius:12px;padding:9px 11px;font-size:14px}
+.st-ctl{display:grid;grid-template-columns:62px minmax(0,1fr) 74px;gap:8px;align-items:center;margin-top:6px}
+.st-ctl output{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.st-ctl span{font-size:13px;color:var(--mu)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;padding:0;border:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#17694c,#d8ff3e)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;margin-top:-10px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#17694c,#d8ff3e)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:0 0 auto;padding:6px 10px;font-size:13px}
+.zones{display:flex;gap:14px;flex-wrap:wrap}
+.sol{border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:10px}.sol.best{border:2px solid var(--g2);background:#f4fbf6}
+.sol h4{margin:0 0 6px}
+@media(max-width:600px){.st{grid-template-columns:minmax(0,52%) minmax(0,1fr);gap:8px}.st-s small{font-size:10px}.st-s b{font-size:15px!important}.st-s .muted{font-size:11px}.st-where{font-size:12.5px}.st-stats{gap:5px}#st-card h2{font-size:16px}header h1{font-size:18px}.tab{font-size:13px;padding:9px 10px}.st-s b{font-size:16px}.st-s{padding:6px 9px}.fg{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding-top:10px}}
+@media(min-width:700px) and (max-width:1023px){.st{grid-template-columns:minmax(0,40%) minmax(0,1fr)}.st-stats{grid-template-columns:1fr 1fr}}
+@media(min-width:1024px){main{max-width:1280px}.st{grid-template-columns:minmax(0,34%) minmax(0,1fr)}.st-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.st-rk svg{max-height:70vh}}
+</style></head><body>
+<header><h1>🎾 Racket <span>Tuner</span></h1>
+<nav><button class="tab on" data-t="p-calc">Calcolatore piombo</button><button class="tab" data-t="p-target">Obiettivo</button><button class="tab" data-t="p-match">Matching</button><button class="tab" data-t="p-home">Misura a casa</button><button class="tab" data-t="p-db">Database 2025/26</button><button class="tab" data-t="p-my">Le mie racchette</button><button class="tab" data-t="p-info">Metodo</button></nav></header>
+<main>
+<!-- CALCOLATORE -->
+<section class="pane on" id="p-calc"><div class="card" id="st-card"><h2>Studio: sposta il piombo sulla racchetta</h2>
+ <div class="st"><div class="st-rk"><svg id="st-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div><div class="st-stats" id="st-stats"></div><div class="st-where" id="st-where"></div></div></div>
+ <div class="st-ctl"><span>Piombo</span><input type="range" id="st-m" min="0.5" max="20" step="0.5" value="4"><output id="st-mv"></output></div>
+ <div class="st-ctl"><span>Posizione</span><input type="range" id="st-d" min="0" max="70" step="0.1" value="55"><output id="st-dv"></output></div>
+ <div class="row"><button class="ghost" data-sm="-0.5">−0,5 g</button><button class="ghost" data-sm="0.5">+0,5 g</button><button class="ghost" data-sd="-0.5">◀ 0,5 cm</button><button class="ghost" data-sd="0.5">0,5 cm ▶</button></div>
+ <div class="chips" id="st-pre" style="margin-top:8px"></div>
+ <div class="row"><button id="st-fix">Fissa questo piombo</button><span class="muted small">Trascina sulla racchetta o usa i cursori. I valori partono dalla racchetta e dai piombi già inseriti qui sotto.</span></div>
+</div>
+<div class="cols"><div>
+ <div class="card"><h2>Racchetta di partenza</h2>
+  <label>Scegli da database o dalle tue misure<select id="c-src"></select></label>
+  <div class="fg" style="margin-top:8px">
+   <label>Nome<input id="c-name"></label><label>Lunghezza (cm)<input id="c-L" type="number" step="0.01"></label><label>Piatto (in²)<input id="c-hs" type="number"></label>
+   <label>Peso incordato (g)<input id="c-W" type="number" step="0.1"></label><label>Bilanciamento (cm dal fondo)<input id="c-B" type="number" step="0.01"></label>
+   <label>Swingweight (kg·cm²)<input id="c-SW" type="number" step="0.1"></label><label>Twistweight (opz.)<input id="c-TW" type="number" step="0.01"></label></div>
+  <p class="muted small">Usa i valori misurati con overgrip/antivibrazione se giochi così: sono quelli che contano.</p></div>
+ <div class="card"><h2>Piombo / tungsteno</h2>
+  <div class="row"><select id="c-addpos"></select><label style="width:80px">grammi<input id="c-addm" type="number" step="0.1" value="2"></label><button id="c-add">Aggiungi</button><button class="ghost" id="c-clear">Azzera</button></div>
+  <div id="leads" style="margin-top:10px"></div>
+  <p class="muted small">Suggerimento: tocca il telaio nel disegno per aggiungere 2 g in quel punto (sotto i 22 cm = manico).</p></div>
+ <div class="card"><h2>Setup</h2><div class="row"><button id="c-save">Salva setup</button><button class="ghost" id="c-copy">Copia riepilogo</button><button class="ghost" id="c-tomy">Salva risultato nelle mie racchette</button></div>
+  <textarea id="c-summary" rows="6" readonly style="margin-top:8px"></textarea><div id="setups"></div></div>
+</div><div>
+ <div class="card"><h2>Risultato</h2><div id="c-out"></div></div>
+ <div class="card"><svg id="rk" xmlns="http://www.w3.org/2000/svg"></svg>
+  <p class="muted small">Pallino grigio = bilanciamento attuale, verde = nuovo. Linea tratteggiata = centro di percussione stimato. Posizioni sul telaio approssimate da lunghezza e piatto.</p></div>
+</div></div></section>
+
+<!-- OBIETTIVO -->
+<section class="pane" id="p-target"><div class="cols"><div class="card"><h2>Dove metto il piombo per arrivare a…</h2>
+ <label>Partenza<select id="t-src"></select></label>
+ <div class="fg" style="margin-top:8px"><label>Lunghezza (cm)<input id="t-L" type="number" step="0.01"></label><label>Piatto (in²)<input id="t-hs" type="number"></label>
+  <label>Peso (g)<input id="t-W" type="number" step="0.1"></label><label>Bil. (cm)<input id="t-B" type="number" step="0.01"></label><label>SW<input id="t-SW" type="number" step="0.1"></label><label>TW (opz.)<input id="t-TW" type="number" step="0.01"></label></div>
+ <h3>Obiettivo</h3>
+ <label>Vincoli<select id="t-mode"><option value="WB">Peso + bilanciamento (2 posizioni)</option><option value="SB">Swingweight + bilanciamento (2 posizioni)</option><option value="WBS">Peso + bilanciamento + swingweight (3 posizioni)</option><option value="FREE">Posizione libera: trova dove serve</option></select></label>
+ <div id="f-box" hidden style="margin-top:8px"><p class="muted small">Spunta gli obiettivi da rispettare: l’app cerca posizione e massa su tutta la racchetta, non solo nelle posizioni fisse.</p><div class="zones"><label class="chk"><input type="checkbox" id="f-W"> Peso</label><label class="chk"><input type="checkbox" id="f-B" checked> Bilanciamento</label><label class="chk"><input type="checkbox" id="f-S" checked> Swingweight</label></div><h4>Zone consentite</h4><div class="zones"><label class="chk"><input type="checkbox" id="z-H" checked> Manico</label><label class="chk"><input type="checkbox" id="z-T" checked> Gola/cuore</label><label class="chk"><input type="checkbox" id="z-O" checked> Ovale</label></div></div>
+ <div class="fg" style="margin-top:8px"><label>Peso obiettivo (g)<input id="t-W2" type="number" step="0.1"></label><label>Bil. obiettivo (cm)<input id="t-B2" type="number" step="0.01"></label><label>SW obiettivo<input id="t-SW2" type="number" step="0.1"></label>
+  <label id="t-head-w">Posizione in testa<select id="t-head"></select></label><label>Manico: distanza dal fondo (cm)<input id="t-hd" type="number" step="0.1" value="8"></label></div>
+</div><div class="card"><h2>Soluzione</h2><div id="t-out"></div></div></div></section>
+
+<!-- MATCHING -->
+<section class="pane" id="p-match"><div class="card"><h2>Matching di 2 o più racchette</h2>
+ <p class="muted">Rende uguali peso, bilanciamento e swingweight usando piombo a ore 12, ore 3+9 e nel manico. Usa l’ultima misura di ciascuna racchetta in “Le mie racchette”.</p>
+ <div id="mt-list"></div>
+ <div class="fg" style="margin-top:8px"><label>Obiettivo<select id="mt-ref"></select></label><label>Manico: distanza dal fondo (cm)<input id="mt-hd" type="number" step="0.1" value="8"></label></div>
+ <div class="fg" id="mt-manual" hidden style="margin-top:8px"><label>Peso (g)<input id="mt-W" type="number" step="0.1"></label><label>Bil. (cm)<input id="mt-B" type="number" step="0.01"></label><label>SW<input id="mt-SW" type="number" step="0.1"></label></div>
+ <div class="row"><button id="mt-go">Calcola matching</button></div><div id="mt-out" style="margin-top:10px"></div></div></section>
+
+<!-- MISURA A CASA -->
+<section class="pane" id="p-home"><div class="cols"><div>
+ <div class="card"><h2>Misura a casa</h2><p class="muted small">Bastano una bilancia da cucina, un righello e un’asta sottile.</p></div>
+ <div class="card step"><h3>1. Peso</h3><svg viewBox="0 0 120 50" class="fig"><ellipse cx="88" cy="25" rx="22" ry="12" fill="none" stroke="#333" stroke-width="2"/><line x1="8" y1="25" x2="66" y2="25" stroke="#333" stroke-width="4"/><rect x="50" y="34" width="44" height="12" rx="3" fill="#eee" stroke="#333"/><text x="72" y="43" font-size="7" text-anchor="middle">g</text></svg><p class="small">Pesala come la usi: incordata, con overgrip e antivibrazione.</p><label>Peso (g)<input id="h-W" type="number" step="0.1"></label></div>
+ <div class="card step"><h3>2. Bilanciamento</h3><svg viewBox="0 0 120 50" class="fig"><ellipse cx="88" cy="25" rx="22" ry="12" fill="none" stroke="#333" stroke-width="2"/><line x1="8" y1="25" x2="66" y2="25" stroke="#333" stroke-width="4"/><path d="M60 27 L54 40 L66 40Z" fill="#c0392b"/><line x1="8" y1="46" x2="60" y2="46" stroke="#c0392b"/><text x="30" y="44" font-size="7">mm</text></svg><p class="small">Appoggiala in equilibrio sul bordo di un righello; misura dal fondo del manico al punto d’appoggio.</p>
+  <div class="fg"><label>Bilanciamento (mm dal fondo)<input id="h-B" type="number" step="0.5"></label><label>Lunghezza (cm)<input id="h-L" type="number" step="0.01" value="68.58"></label></div></div>
+ <div class="card step"><h3>3. Swingweight (opzionale)</h3><p class="small">Se hai una macchina per lo swingweight, inserisci il valore misurato.</p><label>Swingweight (kg·cm²)<input id="h-SW" type="number" step="0.1"></label></div>
+</div><div><div class="card"><h2>Risultato</h2><div id="h-out"><p class="muted">Inserisci le misure.</p></div>
+ <div class="fg" style="margin-top:8px"><label>Salva in<select id="h-rk"></select></label></div><div class="row"><button id="h-save">Salva misura</button></div></div></div></div></section>
+<!-- DATABASE -->
+<section class="pane" id="p-db"><div class="card"><h2>Database racchette 2025/2026</h2>
+ <p class="muted small">Specifiche <b>incordate</b> (peso, bilanciamento, swingweight) come pubblicate dalle fonti indicate in ogni riga (prevalentemente misure Tennis Warehouse). Le singole racchette variano per tolleranza di produzione: misura sempre la tua. “n.i.” = dato dichiarato non incordato. ⓘ = nota sulla fonte.</p>
+ <div class="fg"><label>Cerca<input id="db-q" placeholder="es. Blade, Speed…"></label><label>Marca<select id="db-b"></select></label><label>Anno<select id="db-y"><option value="">Tutti</option><option>2025</option><option>2026</option></select></label>
+ <label>Piatto<select id="db-hs"><option value="">Tutti</option><option value="97-">≤ 97</option><option value="98">98</option><option value="100">100</option><option value="101+">> 100</option></select></label><label>Schema<select id="db-pat"></select></label>
+ <label>Peso min (g)<input id="db-wmin" type="number"></label><label>Peso max (g)<input id="db-wmax" type="number"></label><label>SW min<input id="db-smin" type="number"></label><label>SW max<input id="db-smax" type="number"></label></div>
+ <div class="row"><span class="muted small" id="db-count"></span><button class="ghost" id="db-csv">Esporta CSV</button></div>
+ <div class="scroll" style="margin-top:8px"><table class="db"><thead id="db-head"><tr><th>Conf.</th><th data-k="b">Modello</th><th data-k="y">Anno</th><th data-k="hs">in²</th><th data-k="L">Lungh. in</th><th data-k="w">Peso g</th><th data-k="bal">Bil. cm</th><th data-k="sw">SW</th><th data-k="ra">RA</th><th data-k="pat">Schema</th><th>Profilo mm</th><th></th></tr></thead><tbody id="db-body"></tbody></table></div>
+ <div id="db-cmp"></div><div id="db-sim"></div></div></section>
+
+<!-- LE MIE RACCHETTE -->
+<section class="pane" id="p-my"><div class="card"><h2>Le mie racchette e le mie misure</h2>
+ <div class="row"><button id="my-add">+ Nuova racchetta</button><button class="ghost" id="my-json">Backup JSON</button><label class="ghost" style="flex-direction:row;align-items:center;cursor:pointer;color:var(--g);background:#eef3ef;padding:8px 13px;border-radius:8px;font-size:15px">Importa JSON<input id="my-imp" type="file" accept=".json" hidden></label><button class="ghost" id="my-csv">Esporta misure CSV</button></div>
+ <p class="muted small">I dati restano solo su questo dispositivo/browser (memoria locale). Fai un backup JSON per spostarli su un altro dispositivo.</p>
+ <div class="card" id="my-form" hidden style="background:#fafcfa"><div class="fg"><label>Nome<input id="m-name" placeholder="es. Speed MP #1"></label><label>Modello (database)<select id="m-model"></select></label><label>Lunghezza (cm)<input id="m-L" type="number" step="0.01"></label><label>Piatto (in²)<input id="m-hs" type="number"></label></div>
+  <div id="meas-block"><h4>Misura</h4><div class="fg"><label>Data<input id="mm-date" type="date"></label><label>Peso incordato (g)<input id="mm-w" type="number" step="0.1"></label><label>Bilanciamento (cm dal fondo)<input id="mm-bal" type="number" step="0.01"></label><label>Swingweight<input id="mm-sw" type="number" step="0.1"></label><label>Twistweight<input id="mm-tw" type="number" step="0.01"></label><label>RA<input id="mm-ra" type="number" step="1"></label><label>Corde / tensione<input id="mm-str"></label><label>Note<input id="mm-note"></label></div></div>
+  <div class="row"><button id="my-save">Salva</button><button class="ghost" id="my-cancel">Annulla</button></div></div>
+ <div id="my-list"></div></div></section>
+
+<!-- METODO -->
+<section class="pane info" id="p-info"><div class="card"><h2>Come calcola l’app</h2>
+<ul>
+<li><b>Peso</b>: somma delle masse. <b>Bilanciamento</b>: media pesata delle posizioni, B' = (W·B + Σm·d)/(W + Σm), con d = distanza dal fondo del manico.</li>
+<li><b>Swingweight</b>: momento d’inerzia attorno a un asse a 10 cm dal fondo (standard delle macchine RDC). Ogni massa aggiunge m·(d − 10)² (m in kg, d in cm).</li>
+<li><b>Twistweight</b>: momento d’inerzia attorno all’asse longitudinale. Ogni massa aggiunge m·x², con x distanza laterale dall’asse. Il manico non lo cambia.</li>
+<li><b>Recoil weight</b>: momento d’inerzia al baricentro = SW − W·(B − 10)².</li>
+<li><b>Centro di percussione</b> (stima del punto dolce per il “colpo pulito” in mano): 10 + SW / (W·(B − 10)) cm dal fondo. È un modello a corpo rigido, non considera corde e flessione del telaio.</li>
+<li><b>Posizioni a orologio</b>: il piatto è approssimato come ellisse (rapporto 1,3) ricavata da area e lunghezza; con piatto 100 in² e 68,6 cm risultano ore 12 ≈ 68,1 cm e ore 3/9 ≈ 50,7 cm dal fondo, ± 12,6 cm di lato. Verifica: 3 g a ore 12 → +10,1 SW (in linea con il valore ≈ +10 indicato da Tennis Warehouse University). Per la massima precisione usa “Posizione libera” misurando tu d e x.</li>
+
+<li><b>Obiettivo e matching</b>: sistema lineare sulle masse (peso, momento per il bilanciamento, swingweight). Masse negative = obiettivo irraggiungibile solo aggiungendo piombo.</li>
+</ul>
+<p class="muted small">Le voci “effetto atteso” sono indicazioni qualitative basate sulla direzione delle grandezze fisiche, non previsioni di prestazione. Questa app è una ricostruzione indipendente delle funzioni descritte pubblicamente da SwingMath, non il suo codice.</p></div></section>
+</main><div id="toast"></div>
+<script>// Database racchette 2025/2026 — specifiche INCORDATE (peso, bilanciamento, swingweight) salvo diversa indicazione.
+// pts = punti head-light (1 pt = 1/8" = 0,3175 cm). null = dato non trovato in fonte verificata.
+const FM='FindMyRacquet (dati Tennis Warehouse)';
+const DB=[
+{b:'Babolat',m:'Pure Aero',y:2026,hs:100,L:27,w:318,pts:4,sw:320,ra:66,pat:'16x19',beam:'23/26/23',src:'https://www.findmyracquet.com/racquets/babolat-pure-aero-2026',sn:FM},
+{b:'Babolat',m:'Pure Aero 98',y:2026,hs:98,L:27,w:323,pts:6,sw:321,ra:66,pat:'16x20',beam:'21/23/22',src:'https://www.findmyracquet.com/racquets/babolat-pure-aero-98-2026',sn:FM},
+{b:'Babolat',m:'Pure Aero Plus',y:2026,hs:100,L:27.5,w:320,pts:6,sw:330,ra:null,pat:'16x19',beam:'',src:'https://www.findmyracquet.com/racquets/babolat-pure-aero-2026',sn:FM+' – tabella di linea'},
+{b:'Babolat',m:'Pure Aero Team',y:2026,hs:100,L:27,w:300,balCm:33.02,sw:306,ra:66,pat:'16x19',beam:'23/26/23',src:'https://tennistensionlab.com/en/racquets/babolat-rf-bpat26-61ff24e6',sn:'Tennis Tension Lab'},
+{b:'Babolat',m:'Pure Aero Lite',y:2026,hs:100,L:27,w:283,pts:2,sw:300,ra:null,pat:'16x19',beam:'',src:'https://www.findmyracquet.com/racquets/babolat-pure-aero-2026',sn:FM+' – tabella di linea'},
+{b:'Babolat',m:'Pure Drive',y:2025,hs:100,L:27,w:318,pts:4,sw:317,ra:null,pat:'16x19',beam:'23/26/23',src:'https://findyourracquet.com/racquet/babolat-pure-drive-2025',sn:'Find Your Racquet',note:'RA: fonti discordanti (66–72), non inserito'},
+{b:'Babolat',m:'Pure Drive Plus',y:2025,hs:100,L:27.5,w:318,pts:6,sw:325,ra:69,pat:'16x19',beam:'23/26/23',src:'https://www.findmyracquet.com/racquets/babolat-pure-drive-plus-2025',sn:FM},
+{b:'Babolat',m:'Pure Drive 98',y:2025,hs:98,L:27,w:323,pts:3,sw:326,ra:69,pat:'16x20',beam:'21/23/21',src:'https://www.findmyracquet.com/racquets/babolat-pure-drive-98-2025',sn:FM},
+{b:'Babolat',m:'Pure Drive Team',y:2025,hs:100,L:27,w:301,pts:5,sw:308,ra:69,pat:'16x19',beam:'23/26/23',src:'https://www.findmyracquet.com/racquets/babolat-pure-drive-team-2025',sn:FM},
+{b:'Babolat',m:'Pure Drive Lite',y:2025,hs:100,L:27,w:283,pts:1,sw:300,ra:69,pat:'16x19',beam:'23/26/23',src:'https://www.findmyracquet.com/racquets/babolat-pure-drive-lite-2025',sn:'FindMyRacquet (dati Midwest Racquet Sports)'},
+{b:'Head',m:'Gravity MP',y:2025,hs:100,L:27,w:312,pts:3,sw:323,ra:57,pat:'16x20',beam:'22/22/22',src:'https://findmyracquet.com/racquets/head-gravity-mp-2025',sn:FM},
+{b:'Head',m:'Gravity MP L',y:2025,hs:100,L:27,w:295,pts:2,sw:308,ra:57,pat:'16x20',beam:'22/22/22',src:'https://findmyracquet.com/racquets/head-gravity-mp-l-2025',sn:FM},
+{b:'Head',m:'Gravity Tour',y:2025,hs:98,L:27,w:323,pts:4,sw:328,ra:59,pat:'16x19',beam:'22/22/22',src:'https://findmyracquet.com/racquets/head-gravity-tour-2025',sn:FM},
+{b:'Head',m:'Gravity Pro',y:2025,hs:100,L:27,w:null,pts:null,sw:null,ra:null,pat:'18x20',beam:'20',wu:315,bu:310,src:'https://www.head.com/en_US/product/gravity-pro-2025-231105',sn:'HEAD (dati dichiarati non incordata)',note:'Solo dati dichiarati non incordata: misura tu peso/bil./SW'},
+{b:'Head',m:'Gravity MP XL',y:2025,hs:100,L:27.5,w:323,balCm:32.49,sw:330,ra:58,pat:'16x20',beam:'22/22/22',src:'https://www.tenniswarehouse-europe.com/Head_Gravity_MP_XL_2025_Racket_pre_strung/descpageRCHEAD-HGMXL-EN.html',sn:'Tennis Warehouse Europe'},
+{b:'Head',m:'Extreme MP',y:2026,hs:100,L:27,w:318,pts:4,sw:318,ra:67,pat:'16x19',beam:'23/26/21',src:'https://findyourracquet.com/racquet/head-extreme-mp-2026',sn:'Find Your Racquet (RA: Tennis Tension Lab)'},
+{b:'Head',m:'Extreme Pro',y:2026,hs:98,L:27,w:323,pts:6,sw:319,ra:64,pat:'16x19',beam:'22/23/21',src:'https://findmyracquet.com/racquets/head-extreme-pro',sn:FM},
+{b:'Head',m:'Speed MP',y:2026,hs:100,L:27,w:null,pts:4,sw:329,ra:60,pat:'16x19',beam:'23/23/23',wu:300,bu:320,src:'https://www.tennis-warehouse.com/learning_center/racquet_reviews/HSPMP6review.html',sn:'Tennis Warehouse (review)',note:'Peso incordato non pubblicato nella fonte'},
+{b:'Head',m:'Speed Pro',y:2026,hs:100,L:27,w:326,pts:7,sw:328,ra:61,pat:'18x20',beam:'23/23/23',src:'https://findmyracquet.com/racquets/head-speed-pro-2026',sn:FM},
+{b:'Head',m:'Speed Tour',y:2026,hs:97,L:27,w:323,pts:6,sw:325,ra:61,pat:'16x19',beam:'23/23/23',src:'https://findmyracquet.com/racquets/head-speed-tour-2026',sn:'FindMyRacquet (dati Midwest Racquet Sports)'},
+{b:'Head',m:'Speed MP L',y:2026,hs:100,L:27,w:295,pts:3,sw:316,ra:61,pat:'16x19',beam:'23/23/23',src:'https://findmyracquet.com/racquets/head-speed-mp-l-2026',sn:FM},
+{b:'Head',m:'Speed Team',y:2026,hs:105,L:27.4,w:283,pts:5,sw:303,ra:62,pat:'16x19',beam:'24/24/24',src:'https://findmyracquet.com/racquets/head-speed-team-2026',sn:FM},
+{b:'Head',m:'Radical MP',y:2025,hs:98,L:27,w:318,pts:4,sw:323,ra:66,pat:'16x19',beam:'20/23/21',src:'https://findmyracquet.com/racquets/head-radical-mp-2025',sn:FM},
+{b:'Head',m:'Radical Pro',y:2025,hs:98,L:27,w:332,pts:6,sw:329,ra:65,pat:'16x19',beam:'20/21.5/21',src:'https://findmyracquet.com/racquets/head-radical-pro-2025',sn:FM},
+{b:'Head',m:'Boom MP',y:2026,hs:100,L:27,w:312,pts:6,sw:316,ra:61,pat:'16x19',beam:'23/24/22',src:'https://tennistensionlab.com/en/racquets/head-boom-mp-2026',sn:'Tennis Tension Lab (bil.: review Tennis Warehouse)'},
+{b:'Head',m:'Boom MP L',y:2026,hs:100,L:27,w:289,pts:3,sw:305,ra:63,pat:'16x19',beam:'23/24/22',src:'https://findmyracquet.com/racquets/head-boom-mp-l-2026',sn:FM},
+{b:'Wilson',m:'Blade 98 16x19 v10',y:2026,hs:98,L:27,w:320,pts:4,sw:322,ra:59,pat:'16x19',beam:'21.5/21.5/20.5',src:'https://findmyracquet.com/racquets/wilson-blade-98-16x19-v10',sn:'FindMyRacquet'},
+{b:'Wilson',m:'Blade 98 18x20 v10',y:2026,hs:98,L:27,w:323,pts:4,sw:325,ra:61,pat:'18x20',beam:'21.5/21.5/20.5',src:'https://findmyracquet.com/racquets/wilson-blade-98-18x20-v10',sn:FM},
+{b:'Wilson',m:'Blade 100 v10',y:2026,hs:100,L:27,w:318,pts:4,sw:319,ra:61,pat:'16x19',beam:'22/22/22',src:'https://findmyracquet.com/racquets/wilson-blade-100-v10',sn:FM},
+{b:'Wilson',m:'Blade Pro 98 16x19 v10',y:2026,hs:98,L:27,w:323,pts:3,sw:337,ra:61,pat:'16x19',beam:'21.5/21.5/21.5',src:'https://findmyracquet.com/racquets/wilson-blade-pro-98-16x19-v10',sn:FM},
+{b:'Wilson',m:'Blade Pro 100 v10',y:2026,hs:100,L:27.25,w:309,pts:5,sw:318,ra:68,pat:'16x20',beam:'23/23/23',src:'https://findmyracquet.com/racquets/wilson-blade-pro-100-v10',sn:FM},
+{b:'Wilson',m:'Defyer 98 Pro',y:2026,hs:98,L:27,w:323,pts:6,sw:320,ra:65,pat:'16x20',beam:'22/23.5/22',src:'https://findmyracquet.com/racquets/wilson-defyer-98-pro',sn:'FindMyRacquet'},
+{b:'Wilson',m:'Defyer 100',y:2026,hs:100,L:27,w:318,pts:6,sw:323,ra:65,pat:'16x19',beam:'23.75/25/23',src:'https://findmyracquet.com/racquets/wilson-defyer-100',sn:'FindMyRacquet (dati Midwest Racquet Sports)'},
+{b:'Wilson',m:'Defyer 100UL',y:2026,hs:100,L:27,w:278,pts:2,sw:303,ra:65,pat:'16x19',beam:'23.8/25/23',src:'https://findmyracquet.com/racquets/wilson-defyer-100ul',sn:FM},
+{b:'Wilson',m:'Clash 100 v3',y:2025,hs:100,L:27,w:312,pts:7,sw:308,ra:54,pat:'16x19',beam:'24.5/24.5/24.5',src:'https://findmyracquet.com/racquets/wilson-clash-100-v3',sn:FM},
+{b:'Wilson',m:'Clash 100L v3',y:2025,hs:100,L:27,w:295,pts:6,sw:301,ra:54,pat:'16x19',beam:'24.5/24.5/24.5',src:'https://findmyracquet.com/racquets/wilson-clash-100l-v3',sn:FM},
+{b:'Wilson',m:'Clash 100 Pro v3',y:2025,hs:100,L:27,w:323,pts:7,sw:327,ra:57,pat:'16x20',beam:'24.5/24.5/24.5',src:'https://findyourracquet.com/racquet/wilson-clash-100-pro-v3',sn:'Find Your Racquet (RA: Racquet Rank)'},
+{b:'Wilson',m:'Ultra 100 v5',y:2025,hs:100,L:27,w:318,pts:4,sw:322,ra:67,pat:'16x19',beam:'24/26.5/24.5',src:'https://findmyracquet.com/racquets/wilson-ultra-100-v5',sn:FM},
+{b:'Wilson',m:'Pro Staff 97 Classic',y:2026,hs:97,L:27,w:332,balCm:32.07,sw:325,ra:66,pat:'16x19',beam:'21.5',src:'https://tennistensionlab.com/en/racquets/wilson-rf-wps97c-d13ad377',sn:'Tennis Tension Lab'},
+{b:'Yonex',m:'EZONE 98',y:2025,hs:98,L:27,w:323,pts:6,sw:320,ra:63,pat:'16x19',beam:'23.8/24.5/19.5',src:'https://findmyracquet.com/racquets/yonex-ezone-98-2025',sn:FM},
+{b:'Yonex',m:'EZONE 98+',y:2025,hs:98,L:27.5,w:323,pts:5,sw:334,ra:62,pat:'16x19',beam:'23.8/24.5/19.5',src:'https://findmyracquet.com/racquets/yonex-ezone-98-2025-2',sn:FM},
+{b:'Yonex',m:'EZONE 98 Tour',y:2025,hs:98,L:27,w:332,pts:4,sw:335,ra:62,pat:'16x19',beam:'23.8/24.5/19.5',src:'https://findmyracquet.com/racquets/yonex-ezone-98-tour-2025',sn:FM},
+{b:'Yonex',m:'EZONE 100',y:2025,hs:100,L:27,w:318,pts:5,sw:315,ra:64,pat:'16x19',beam:'24.5/26.5/23',src:'https://findmyracquet.com/racquets/yonex-ezone-100-2025',sn:'FindMyRacquet'},
+{b:'Yonex',m:'EZONE 100L',y:2025,hs:100,L:27,w:301,pts:3,sw:310,ra:67,pat:'16x19',beam:'24.5/26.5/23',src:'https://findmyracquet.com/racquets/yonex-ezone-100l-2025',sn:FM},
+{b:'Yonex',m:'VCORE 95 (8th gen)',y:2026,hs:95,L:27,w:326,pts:7,sw:323,ra:62,pat:'16x20',beam:'22/22/22',src:'https://findmyracquet.com/racquets/yonex-vcore-95-8th-gen',sn:FM},
+{b:'Yonex',m:'VCORE 98 (8th gen)',y:2026,hs:98,L:27,w:323,pts:6,sw:320,ra:63,pat:'16x19',beam:'23/23.5/22',src:'https://findmyracquet.com/racquets/yonex-vcore-98-8th-gen',sn:'FindMyRacquet'},
+{b:'Yonex',m:'VCORE 98 Tour (8th gen)',y:2026,hs:98,L:27,w:332,pts:4,sw:335,ra:64,pat:'16x19',beam:'23/23.5/22',src:'https://findmyracquet.com/racquets/yonex-vcore-98-tour-8th-gen',sn:'FindMyRacquet'},
+{b:'Yonex',m:'VCORE 100 (8th gen)',y:2026,hs:100,L:27,w:318,pts:4,sw:325,ra:65,pat:'16x19',beam:'24/26/23',src:'https://findmyracquet.com/racquets/yonex-vcore-100-8th-gen',sn:'FindMyRacquet'},
+{b:'Tecnifibre',m:'TFight 305S',y:2025,hs:98,L:27,w:320,pts:6,sw:324,ra:63,pat:'18x19',beam:'22.5/22.5/22.5',src:'https://findmyracquet.com/racquets/tecnifibre-tfight-305s',sn:FM},
+{b:'Tecnifibre',m:'Fire 300',y:2026,hs:100,L:27,w:318,pts:4,sw:323,ra:70,pat:'16x19',beam:'24.5/25/24.5',src:'https://findmyracquet.com/racquets/tecnifibre-fire-300',sn:'FindMyRacquet (dati Midwest Racquet Sports)'},
+{b:'Dunlop',m:'SX 300 Tour',y:2025,hs:98,L:27,w:323,pts:6,sw:321,ra:69,pat:'16x19',beam:'23/26/23',src:'https://findmyracquet.com/racquets/dunlop-sx-300-tour-2025',sn:FM},
+{b:'Dunlop',m:'FX 500 Tour',y:2025,hs:98,L:27,w:323,pts:6,sw:322,ra:null,pat:'16x19',beam:'21/23/21',src:'https://findyourracquet.com/racquet/dunlop-fx-500-tour-2025',sn:'Find Your Racquet'},
+{b:'Prince',m:'Tour 98',y:2026,hs:98,L:27,w:323,pts:6,sw:323,ra:64,pat:'16x19',beam:'23/23/20',src:'https://findmyracquet.com/racquets/prince-tour-98-2026',sn:FM},
+{b:'Prince',m:'Tour 100P',y:2026,hs:100,L:27,w:323,balCm:32.07,sw:325,ra:61,pat:'18x20',beam:'23/22/20',src:'https://tennistensionlab.com/en/racquets/prince-rf-ptr61p-21c2b79d',sn:'Tennis Tension Lab'},
+{b:'Volkl',m:'Vostra V9 305g',y:2025,hs:100,L:27,w:323,pts:4,sw:316,ra:65,pat:'16x19',beam:'21/23/21',src:'https://findmyracquet.com/racquets/volkl-vostra-v9-305g',sn:FM},
+// ===== Aggiunte v2 (ricerca 20/12/2026) =====
+{b:'Babolat',m:'Pure Drive 107',y:2025,hs:107,L:27.2,w:301,pts:5,sw:310,ra:69,pat:'16x19',beam:'23/26/23',src:'https://findmyracquet.com/racquets/babolat-pure-drive-107-2025',sn:'FindMyRacquet (dati Midwest Racquet Sports)'},
+{b:'Babolat',m:'Pure Drive Super Lite',y:2025,hs:100,L:27,w:269,pts:1,sw:275,ra:63,pat:'16x19',beam:'23/26/23',src:'https://www.findmyracquet.com/racquets/babolat-pure-drive-super-lite-2025',sn:'FindMyRacquet (dati Midwest Racquet Sports)'},
+{b:'Babolat',m:'Pure Aero Super Lite',y:2026,hs:100,L:27,w:null,pts:2,sw:275,ra:64,pat:'16x19',beam:'23/26/23',src:'https://www.findmyracquet.com/racquets/babolat-pure-aero-super-lite-2026',sn:'FindMyRacquet',note:'Peso discordante nella stessa fonte (269 g in elenco, 283 g in scheda): lasciato vuoto'},
+{b:'Head',m:'Gravity Team',y:2025,hs:104,L:27,w:283,pts:3,sw:304,ra:57,pat:'16x20',beam:'24/24/24',src:'https://findmyracquet.com/racquets/head-gravity-team-2025',sn:'FindMyRacquet (dati Midwest Racquet Sports)'},
+{b:'Head',m:'Radical Tour',y:2025,hs:98,L:27,w:323,pts:6,sw:325,ra:63,pat:'18x20',beam:'20/23/21',src:'https://findmyracquet.com/racquets/head-radical-tour-2025',sn:'FindMyRacquet (dati Tennis Warehouse)'},
+{b:'Head',m:'Radical Team',y:2025,hs:102,L:27,w:298,pts:3,sw:298,ra:null,pat:'16x19',beam:'22/25/23',src:'https://findmyracquet.com/racquets/head-radical-elite-2025',sn:'FindMyRacquet (tabella linea Radical)',note:'Find Your Racquet indica 295 g, 4 pt HL, SW 303: fonti discordanti'},
+{b:'Head',m:'Radical Elite',y:2025,hs:102,L:27,w:283,pts:4,sw:306,ra:64,pat:'16x19',beam:'22/25/24',src:'https://findmyracquet.com/racquets/head-radical-elite-2025',sn:'FindMyRacquet (dati Midwest Racquet Sports)'},
+{b:'Head',m:'Speed Elite',y:2026,hs:100,L:27,w:289,pts:2,sw:303,ra:63,pat:'16x19',beam:'25/25/25',src:'https://findmyracquet.com/racquets/head-speed-elite-2026',sn:'FindMyRacquet (dati Tennis Warehouse)'},
+{b:'Head',m:'Extreme MP L',y:2026,hs:100,L:27,w:null,pts:null,sw:null,ra:null,pat:'16x19',beam:'23/26/21',wu:280,bu:325,src:'https://www.head.com/en_US/product/extreme-mp-l-2026-233326',sn:'HEAD (dati dichiarati non incordata)',note:'Solo dati non incordata: misura tu peso/bil./SW'},
+{b:'Head',m:'Extreme Team',y:2026,hs:105,L:27,w:null,pts:null,sw:null,ra:null,pat:'16x19',beam:null,wu:265,bu:340,src:'https://www.head.com/product/extreme-team-2026-233346',sn:'HEAD (dati dichiarati non incordata)',note:'Solo dati non incordata: misura tu peso/bil./SW'},
+{b:'Head',m:'Extreme Elite',y:2026,hs:100,L:27,w:275,pts:-3,sw:303,ra:61,pat:'16x19',beam:'24/26/21',src:'https://findmyracquet.com/racquets/head-extreme-elite-2026',sn:'FindMyRacquet (dati Tennis Warehouse)'},
+{b:'Head',m:'Boom Pro',y:2026,hs:98,L:27,w:326,pts:7,sw:325,ra:64,pat:'16x19',beam:'22/22/21.5',src:'https://findmyracquet.com/racquets/head-boom-pro-2026',sn:'FindMyRacquet (dati Tennis Warehouse)',note:'Nella tabella linea Boom della stessa fonte: 329 g, 6 pt HL, SW 321'},
+{b:'Head',m:'Boom Team',y:2026,hs:107,L:27.4,w:281,pts:-2,sw:315,ra:62,pat:'16x19',beam:'26/26/26',src:'https://findmyracquet.com/racquets/head-boom-team-2026',sn:'FindMyRacquet (dati Midwest Racquet Sports)'},
+{b:'Head',m:'Boom Elite',y:2026,hs:107,L:27.2,w:283,pts:-3,sw:310,ra:null,pat:'16x19',beam:null,src:'https://findmyracquet.com/racquets/head-boom-team-2026',sn:'FindMyRacquet (tabella linea Boom)'},
+{b:'Head',m:'Boom MP UL',y:2026,hs:100,L:27,w:275,pts:1,sw:295,ra:null,pat:'16x19',beam:null,src:'https://findmyracquet.com/racquets/head-boom-team-2026',sn:'FindMyRacquet (tabella linea Boom)'},
+{b:'Wilson',m:'Blade 100L v10',y:2026,hs:100,L:27,w:301,pts:3,sw:307,ra:66,pat:'16x19',beam:'22/22/22',src:'https://findmyracquet.com/racquets/wilson-blade-100l-v10',sn:'FindMyRacquet',note:'Find Your Racquet: 1 pt HL, SW 313'},
+{b:'Wilson',m:'Blade 100UL v10',y:2026,hs:100,L:27,w:255,pts:-2,sw:285,ra:null,pat:'16x19',beam:null,src:'https://findmyracquet.com/racquets/wilson-blade-100l-v10',sn:'FindMyRacquet (tabella linea Blade)'},
+{b:'Wilson',m:'Blade 104 v10',y:2026,hs:104,L:27.5,w:306,pts:6,sw:315,ra:null,pat:'16x19',beam:null,src:'https://findmyracquet.com/racquets/wilson-blade-100l-v10',sn:'FindMyRacquet (tabella linea Blade)'},
+{b:'Wilson',m:'Clash 108 v3',y:2025,hs:108,L:27.25,w:295,pts:1,sw:312,ra:58,pat:'16x19',beam:'24.5/24.5/24.5',src:'https://findmyracquet.com/racquets/wilson-clash-108-v3',sn:'FindMyRacquet (dati Tennis Warehouse)'},
+{b:'Wilson',m:'Clash 100UL v3',y:2025,hs:100,L:27,w:null,pts:null,sw:null,ra:null,pat:'16x19',beam:'24/24/24',wu:265,bu:330,src:'https://tennistensionlab.com/en/racquets/wilson-clash-100ul-v3-0',sn:'Tennis Tension Lab (dati dichiarati non incordata)',note:'Solo dati non incordata: misura tu peso/bil./SW'},
+{b:'Wilson',m:'Defyer 100L',y:2026,hs:100,L:27,w:303,pts:4,sw:314,ra:66,pat:'16x19',beam:'23.75/25/23',wu:285,bu:320,src:'https://findmyracquet.com/racquets/wilson-defyer-100',sn:'FindMyRacquet (tabella linea Defyer)'},
+{b:'Wilson',m:'Ultra 100L v5',y:2025,hs:100,L:27,w:298,pts:1,sw:321,ra:65,pat:'16x19',beam:'24/26.5/24.5',src:'https://findmyracquet.com/racquets/wilson-ultra-100l-v5',sn:'FindMyRacquet (dati Midwest Racquet Sports)'},
+{b:'Wilson',m:'Ultra 100UL v5',y:2025,hs:100,L:27,w:278,pts:-2,sw:290,ra:null,pat:'16x19',beam:null,src:'https://findmyracquet.com/racquets/wilson-ultra-100l-v5',sn:'FindMyRacquet (tabella linea Ultra)'},
+{b:'Wilson',m:'Ultra Team v5',y:2025,hs:100,L:27,w:295,pts:2,sw:312,ra:null,pat:'16x19',beam:null,src:'https://findmyracquet.com/racquets/wilson-ultra-100l-v5',sn:'FindMyRacquet (tabella linea Ultra)'},
+{b:'Wilson',m:'Ultra 111 v5',y:2025,hs:111,L:27.25,w:286,pts:5,sw:291,ra:null,pat:'16x18',beam:null,src:'https://findmyracquet.com/racquets/wilson-ultra-100l-v5',sn:'FindMyRacquet (tabella linea Ultra)'},
+{b:'Wilson',m:'Ultra 99 Pro v5',y:2025,hs:99,L:27,w:323,pts:3,sw:329,ra:null,pat:'16x18',beam:null,src:'https://findmyracquet.com/racquets/wilson-ultra-100l-v5',sn:'FindMyRacquet (tabella linea Ultra)'},
+{b:'Yonex',m:'EZONE 100+',y:2025,hs:100,L:27.5,w:318,pts:5,sw:325,ra:null,pat:'16x19',beam:null,src:'https://findmyracquet.com/racquets/yonex-ezone-100-2025',sn:'FindMyRacquet (tabella linea EZONE)'},
+{b:'Yonex',m:'EZONE 110',y:2025,hs:110,L:27.5,w:269,pts:2,sw:301,ra:null,pat:'16x19',beam:null,src:'https://findmyracquet.com/racquets/yonex-ezone-100-2025',sn:'FindMyRacquet (tabella linea EZONE)'},
+{b:'Yonex',m:'EZONE 115',y:2025,hs:115,L:27.5,w:266,pts:-7,sw:316,ra:null,pat:'16x18',beam:null,src:'https://findmyracquet.com/racquets/yonex-ezone-100-2025',sn:'FindMyRacquet (tabella linea EZONE)'},
+{b:'Yonex',m:'EZONE Ace',y:2025,hs:102,L:27,w:275,pts:-3,sw:315,ra:null,pat:'16x19',beam:null,src:'https://findmyracquet.com/racquets/yonex-ezone-100-2025',sn:'FindMyRacquet (tabella linea EZONE)',note:'Anno non indicato nella fonte'},
+{b:'Yonex',m:'VCORE 100L (8th gen)',y:2026,hs:100,L:27,w:295,pts:1,sw:315,ra:null,pat:'16x19',beam:null,src:'https://findmyracquet.com/racquets/yonex-vcore-100-8th-gen',sn:'FindMyRacquet (tabella linea VCORE)'},
+{b:'Yonex',m:'VCORE 100+ (8th gen)',y:2026,hs:100,L:27.5,w:318,pts:3,sw:340,ra:null,pat:'16x19',beam:null,src:'https://findmyracquet.com/racquets/yonex-vcore-100-8th-gen',sn:'FindMyRacquet (tabella linea VCORE)'},
+{b:'Yonex',m:'VCORE 100D (8th gen)',y:2026,hs:100,L:27,w:323,pts:6,sw:330,ra:null,pat:'16x20',beam:null,src:'https://findmyracquet.com/racquets/yonex-vcore-100-8th-gen',sn:'FindMyRacquet (tabella linea VCORE)'},
+{b:'Yonex',m:'VCORE 98+ (8th gen)',y:2026,hs:98,L:27.5,w:323,pts:5,sw:335,ra:null,pat:'16x19',beam:null,src:'https://findmyracquet.com/racquets/yonex-vcore-100-8th-gen',sn:'FindMyRacquet (tabella linea VCORE)'},
+{b:'Yonex',m:'VCORE Ace (8th gen)',y:2026,hs:98,L:27,w:275,pts:-4,sw:290,ra:null,pat:'16x20',beam:null,src:'https://findmyracquet.com/racquets/yonex-vcore-100-8th-gen',sn:'FindMyRacquet (tabella linea VCORE)',note:'Anno non indicato nella fonte'},
+{b:'Yonex',m:'Muse 98',y:2026,hs:98,L:27,w:320,balCm:32.38,sw:314,ra:57,pat:'16x18',beam:'24/24/18',src:'https://tennistensionlab.com/en/racquets/yonex-rf-ymus8-5feeb40c',sn:'Tennis Tension Lab'},
+{b:'Yonex',m:'Percept 100D',y:2025,hs:100,L:27,w:320,balCm:32.4,sw:318,ra:66,pat:'18x19',beam:'23/23/23',src:'https://tennisrank.io/en/rackets/yonex-percept-100d',sn:'TennisRank',note:'Fonte secondaria: verificare'},
+{b:'Tecnifibre',m:'TFight 300S',y:2025,hs:98,L:27,w:318,pts:4,sw:321,ra:66,pat:'16x19',beam:'22.5/22.5/22.5',src:'https://findmyracquet.com/racquets/tecnifibre-tfight-300s',sn:'FindMyRacquet (dati Tennis Warehouse)'},
+{b:'Tecnifibre',m:'TFight 315S',y:2025,hs:98,L:27,w:332,pts:7,sw:325,ra:65,pat:'16x19',beam:'22.5/22.5/22.5',src:'https://www.tennisnerd.net/gear/racquets/tecnifibre-tfight-315s-review/44432',sn:'Tennisnerd (dati Tennis Warehouse)'},
+{b:'Tecnifibre',m:'TFight 300',y:2025,hs:100,L:27,w:318,balCm:33.02,sw:318,ra:65,pat:'16x19',beam:'22.5/22.5/22.5',src:'https://tennistensionlab.com/en/racquets/tecnifibre-rf-tf30st-d7057043',sn:'Tennis Tension Lab'},
+{b:'Dunlop',m:'FX 500',y:2025,hs:100,L:27,w:318,balCm:33.02,sw:320,ra:68,pat:'16x19',beam:'23/26/23',src:'https://tennistensionlab.com/en/racquets/dunlop-rf-df500-2a2b05b9',sn:'Tennis Tension Lab'},
+{b:'Dunlop',m:'FX 500 LS',y:2025,hs:100,L:27,w:null,balCm:33.5,sw:307,ra:67,pat:'16x19',beam:'23/26/23',wu:285,src:'https://thetennisindex.com/racquet/dunlop-fx-500-ls-2025',sn:'The Tennis Index',note:'Peso incordato non pubblicato (285 g non incordata)'},
+{b:'Dunlop',m:'SX 300',y:2025,hs:100,L:27,w:null,pts:null,sw:318,ra:69,pat:'16x19',beam:null,wu:300,bu:320,src:'https://www.racket-advisor.com/en/rackets/dunlop-sx-300',sn:'Racket Advisor (SW e RA da Tennis Warehouse)',note:'Peso/bilanciamento solo non incordata'},
+{b:'Dunlop',m:'SX 300 LS',y:2025,hs:100,L:27,w:null,pts:null,sw:null,ra:null,pat:'16x19',beam:null,wu:285,src:'https://www.tenniswarehouse-europe.com/Racchetta_Dunlop_SX300_LS_285g_2025/descpageRCDUNHGER-DSXLSR-IT.html',sn:'Tennis Warehouse Europe (peso nominale)',note:'Solo peso nominale non incordata'},
+{b:'Yonex',m:'Muse 100',y:2026,hs:100,L:27,w:309,pts:4,sw:311,ra:55,pat:'16x18',beam:'24.5/24.5/18',src:'https://findmyracquet.com/racquets/yonex-muse-100',sn:'FindMyRacquet (dati Tennis Warehouse)'},
+{b:'Prince',m:'Ripstick 100 300g',y:2025,hs:100,L:27,w:318,balCm:33.02,sw:326,ra:67,pat:'16x18',beam:'27/25.5/22',src:'https://tennistensionlab.com/en/racquets/prince-rf-25riph-7fc611c2',sn:'Tennis Tension Lab (dati Tennis Warehouse)'},
+{b:'Solinco',m:'Whiteout 305 V2 16x19',y:2025,hs:98,L:27,w:323,pts:4,sw:328,ra:65,pat:'16x19',beam:'21.7',wu:305,bu:320,src:'https://www.playspherely.com/tennis/rackets/solinco-whiteout-305-v2/',sn:'Solinco (non incordata) + Spherely/Baseline Lab (SW)',note:'Tennis Tension Lab riporta SW 333 e lunghezza 27,5 in: fonti discordanti'},
+{b:'Solinco',m:'Whiteout 305 V2 18x20',y:2025,hs:98,L:27,w:323,balCm:33.02,sw:331,ra:64,pat:'18x20',beam:'21.7',src:'https://tennistensionlab.com/en/racquets/solinco-rf-swo2x8-901d6a6a',sn:'Tennis Tension Lab',note:'La fonte indica 27,5 in: lunghezza da verificare'},
+];
+</script><script>"use strict";
+/* ================= FISICA ================= */
+const AXIS=10;               // asse swingweight a 10 cm dal fondo (standard RDC)
+const PT=0.3175;             // 1 punto = 1/8" in cm
+const G=980.665;             // cm/s²
+const r1=(v,n=1)=>v==null||isNaN(v)?'—':Number(v).toFixed(n);
+const num=v=>{if(v===''||v==null)return null;const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?null:x;};
+const inToCm=i=>i*2.54;
+function ptsFromCm(Lcm,B){return (Lcm/2-B)/PT;}          // >0 = head light
+function cmFromPts(Lcm,p){return Lcm/2-p*PT;}
+function ptsLabel(p){if(p==null||isNaN(p))return '—';const a=Math.abs(p);return a<0.05?'bilanciata':(r1(a,1)+(p>0?' pt HL':' pt HH'));}
+function dbBal(r){const L=inToCm(r.L);if(r.balCm!=null)return r.balCm;if(r.pts!=null)return cmFromPts(L,r.pts);return null;}
+// geometria approssimata del piatto (ellisse con rapporto 1,3) per posizionare il piombo
+function geo(Lcm,hs){const A=hs*6.4516;const b=Math.sqrt(A/(Math.PI*1.3));const a=1.3*b;const c=Lcm-1.5-a;return{a,b,c,off:0.8,offX:0};}
+// posizione sul telaio per un'ora "h" (12 = punta). Restituisce distanza dal fondo d e offset laterale x
+function clockPos(Lcm,hs,h){const g=geo(Lcm,hs);const th=(h%12)*Math.PI/6;return{d:g.c+(g.a+g.off)*Math.cos(th),x:Math.abs((g.b+g.offX)*Math.sin(th))};}
+// applica piombi: leads [{m (g), d (cm), x (cm)}]; base {W g, B cm, SW, TW}
+function applyLeads(base,leads){
+  let W=base.W,mom=base.W*base.B,dSW=0,dTW=0;
+  for(const l of leads){const m=+l.m||0;if(!m)continue;W+=m;mom+=m*l.d;dSW+=m/1000*Math.pow(l.d-AXIS,2);dTW+=m/1000*Math.pow(l.x||0,2);}
+  const B=mom/W;
+  return{W,B,SW:base.SW!=null?base.SW+dSW:null,dSW,TW:base.TW!=null?base.TW+dTW:null,dTW};
+}
+function recoil(W,B,SW){if(SW==null||W==null||B==null)return null;return SW-W/1000*Math.pow(B-AXIS,2);} // momento d'inerzia al baricentro
+function cop(W,B,SW){if(SW==null)return null;return AXIS+SW/(W/1000*(B-AXIS));}  // centro di percussione, perno a 10 cm
+// risolutore lineare (Gauss con pivot)
+function solve(A,b){const n=A.length;const M=A.map((r,i)=>[...r,b[i]]);
+  for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(M[k][i])>Math.abs(M[p][i]))p=k;
+    if(Math.abs(M[p][i])<1e-12)return null;[M[i],M[p]]=[M[p],M[i]];
+    for(let k=i+1;k<n;k++){const f=M[k][i]/M[i][i];for(let j=i;j<=n;j++)M[k][j]-=f*M[i][j];}}
+  const x=new Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=M[i][n];for(let j=i+1;j<n;j++)s-=M[i][j]*x[j];x[i]=s/M[i][i];}return x;}
+// vincoli: {W2,B2,SW2} (null = libero). positions: array di d (cm). Ritorna masse in grammi
+function solveTarget(base,positions,t){
+  const rows=[],rhs=[];
+  if(t.W2!=null){rows.push(positions.map(()=>1));rhs.push(t.W2-base.W);}
+  if(t.B2!=null){rows.push(positions.map(d=>d-t.B2));rhs.push(base.W*(t.B2-base.B));}
+  if(t.SW2!=null){rows.push(positions.map(d=>Math.pow(d-AXIS,2)/1000));rhs.push(t.SW2-base.SW);}
+  if(rows.length!==positions.length)return null;
+  return solve(rows,rhs);
+}
+// swingweight a pendolo (metodo TWU): perno a P cm dal fondo, T = periodo
+function pendulumSW(Wg,B,P,T){const M=Wg/1000;const r=Math.abs(P-B);const Ip=M*G*r*T*T/(4*Math.PI*Math.PI);const Icm=Ip-M*r*r;return{Ip,Icm,SW:Icm+M*Math.pow(B-AXIS,2)};}
+
+/* ================= STATO ================= */
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+let MY=LS.get('rt_my',[]);         // le mie racchette
+let SETUPS=LS.get('rt_setups',[]);
+let LEADS=[];                      // piombi correnti nel calcolatore
+let CMP=new Set();                 // confronto database
+const uid=()=>Math.random().toString(36).slice(2,9);
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function saveMy(){LS.set('rt_my',MY);}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200);}
+function lastMeas(r){return r.meas&&r.meas.length?r.meas[r.meas.length-1]:null;}
+DB.forEach((r,i)=>r.id='db'+i);
+
+/* ================= TABS ================= */
+function showTab(id){$$('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===id));$$('.pane').forEach(p=>p.classList.toggle('on',p.id===id));LS.set('rt_tab',id);
+  if(id==='p-match')renderMatchList();if(id==='p-my')renderMy();if(id==='p-db')renderDB();if(id==='p-home')fillHome();}
+
+/* ================= SORGENTE BASE ================= */
+function fillSourceSelects(){
+  const opts=['<option value="">— Inserimento manuale —</option>','<optgroup label="Le mie racchette (ultima misura)">',
+    ...MY.map(r=>`<option value="my:${r.id}">${esc(r.name)}</option>`),'</optgroup><optgroup label="Database 2025/2026 (spec. di fabbrica)">',
+    ...DB.map(r=>`<option value="${r.id}">${esc(r.b+' '+r.m+' '+r.y)}</option>`),'</optgroup>'].join('');
+  ['#c-src','#t-src'].forEach(s=>{const el=$(s);const v=el.value;el.innerHTML=opts;el.value=v;});
+  const mm=$('#m-model');if(mm){const v=mm.value;mm.innerHTML='<option value="">— nessuno —</option>'+DB.map(r=>`<option value="${r.id}">${esc(r.b+' '+r.m+' '+r.y)}</option>`).join('');mm.value=v;}
+}
+function specFromSource(v){
+  if(!v)return null;
+  if(v.startsWith('my:')){const r=MY.find(x=>x.id===v.slice(3));if(!r)return null;const m=lastMeas(r)||{};
+    return{name:r.name,L:r.L||68.6,hs:r.hs||100,W:m.w??null,B:m.bal??null,SW:m.sw??null,TW:m.tw??null};}
+  const r=DB.find(x=>x.id===v);if(!r)return null;
+  return{name:r.b+' '+r.m+' '+r.y,L:inToCm(r.L),hs:r.hs,W:r.w,B:dbBal(r),SW:r.sw,TW:null,missing:r.w==null||r.sw==null};
+}
+function loadInto(prefix,v){const s=specFromSource(v);if(!s)return;
+  const set=(k,val,n=1)=>{const e=$('#'+prefix+'-'+k);if(e)e.value=val==null?'':(+val).toFixed(n).replace(/\.0+$/,'');};
+  set('L',s.L,2);set('hs',s.hs,0);set('W',s.W,1);set('B',s.B,2);set('SW',s.SW,1);set('TW',s.TW,2);
+  if(s.missing)toast('Attenzione: nel database mancano alcuni dati incordati per questo modello – inseriscili tu.');
+}
+function readBase(prefix){return{L:num($('#'+prefix+'-L').value)||68.58,hs:num($('#'+prefix+'-hs').value)||100,W:num($('#'+prefix+'-W').value),B:num($('#'+prefix+'-B').value),SW:num($('#'+prefix+'-SW').value),TW:num($('#'+prefix+'-TW').value)};}
+
+/* ================= CALCOLATORE ================= */
+const POS_PRESETS=[['12','Ore 12 (punta)',12,false],['1-11','Ore 11 e 1 (coppia)',1,true],['2-10','Ore 10 e 2 (coppia)',2,true],['3-9','Ore 3 e 9 (coppia)',3,true],['4-8','Ore 4 e 8 (coppia)',4,true],['6','Ore 6 (cuore/ponte)',6,false],['throat','Gola (ponte del cuore)',null,false],['handle','Manico (distanza dal fondo)',null,false],['custom','Posizione libera (d, x)',null,false]];
+function leadToGeom(l,base){
+  if(l.kind==='handle')return{d:+l.d||0,x:0};
+  if(l.kind==='custom')return{d:+l.d||0,x:Math.abs(+l.x||0)};
+  if(l.kind==='throat'){const g=geo(base.L,base.hs);return{d:g.c-g.a-4,x:0};}
+  const p=POS_PRESETS.find(p=>p[0]===l.kind);const cp=clockPos(base.L,base.hs,p[2]);return{d:cp.d,x:cp.x};
+}
+function addLead(kind,m,d,x){LEADS.push({id:uid(),kind,m:m??2,d:d??(kind==='handle'?8:50),x:x??0});renderLeads();calc();}
+function renderLeads(){
+  const base=readBase('c');
+  $('#leads').innerHTML=LEADS.length?LEADS.map(l=>{const g=leadToGeom(l,base);const p=POS_PRESETS.find(p=>p[0]===l.kind);
+    return`<div class="lead" data-id="${l.id}">
+      <select class="l-kind">${POS_PRESETS.map(q=>`<option value="${q[0]}" ${q[0]===l.kind?'selected':''}>${q[1]}</option>`).join('')}</select>
+      <label>g <input class="l-m" type="number" step="0.1" value="${l.m}"></label>
+      ${l.kind==='handle'||l.kind==='custom'?`<label>d cm <input class="l-d" type="number" step="0.1" value="${l.d}"></label>`:`<span class="muted">d≈${r1(g.d)} cm</span>`}
+      ${l.kind==='custom'?`<label>x cm <input class="l-x" type="number" step="0.1" value="${l.x}"></label>`:''}
+      ${p&&p[3]?'<span class="muted">totale diviso sui 2 lati</span>':''}
+      <button class="l-dn ghost" title="−0,5 g">−½</button><button class="l-up ghost" title="+0,5 g">+½</button><button class="l-del ghost" title="Rimuovi">✕</button></div>`;}).join(''):'<p class="muted">Nessun piombo. Aggiungi una posizione o tocca il telaio nel disegno.</p>';
+  $$('#leads .lead').forEach(el=>{const l=LEADS.find(x=>x.id===el.dataset.id);
+    el.querySelector('.l-kind').onchange=e=>{l.kind=e.target.value;if(l.kind==='handle'&&(l.d>30||!l.d))l.d=8;renderLeads();calc();};
+    el.querySelector('.l-m').oninput=e=>{l.m=num(e.target.value)||0;calc();};
+    const d=el.querySelector('.l-d');if(d)d.oninput=e=>{l.d=num(e.target.value)||0;calc();};
+    const x=el.querySelector('.l-x');if(x)x.oninput=e=>{l.x=num(e.target.value)||0;calc();};
+    el.querySelector('.l-up').onclick=()=>{l.m=Math.round(((+l.m||0)+0.5)*10)/10;renderLeads();calc();};
+    el.querySelector('.l-dn').onclick=()=>{l.m=Math.max(0,Math.round(((+l.m||0)-0.5)*10)/10);renderLeads();calc();};
+    el.querySelector('.l-del').onclick=()=>{LEADS=LEADS.filter(z=>z!==l);renderLeads();calc();};});
+}
+function feelRows(b,a){ // stime qualitative, NON misure
+  const rows=[];const dsw=a.SW!=null&&b.SW!=null?a.SW-b.SW:a.dSW;
+  const rel=(v,thr)=>Math.abs(v)<thr?'≈ invariata':(v>0?'↑ aumenta':'↓ diminuisce');
+  rows.push(['Stabilità su impatti decentrati (twistweight)',a.dTW?rel(a.dTW,0.05):'≈ invariata']);
+  rows.push(['Spinta/“plow-through” (swingweight)',rel(dsw,1)]);
+  rows.push(['Manovrabilità (inverso dello swingweight)',rel(-dsw,1)]);
+  rows.push(['Sensazione di peso in testa (bilanciamento)',rel(a.B-b.B,0.1)]);
+  return rows;
+}
+function calc(){
+  const base=readBase('c');const out=$('#c-out');
+  if(base.W==null||base.B==null){out.innerHTML='<p class="warn">Inserisci almeno peso incordato e bilanciamento (oppure scegli una racchetta).</p>';drawRacket(base,[],null);return;}
+  const leads=LEADS.map(l=>{const g=leadToGeom(l,base);return{m:l.m,d:g.d,x:g.x};});
+  const a=applyLeads(base,leads);
+  const p0=ptsFromCm(base.L,base.B),p1=ptsFromCm(base.L,a.B);
+  const rw0=recoil(base.W,base.B,base.SW),rw1=recoil(a.W,a.B,a.SW);
+  const c0=cop(base.W,base.B,base.SW),c1=cop(a.W,a.B,a.SW);
+  const d=(x,y,n=1)=>x==null||y==null?'—':((y-x>=0?'+':'')+(y-x).toFixed(n));
+  out.innerHTML=`<table class="res"><tr><th></th><th>Attuale</th><th>Con piombo</th><th>Δ</th></tr>
+  <tr><td>Peso</td><td>${r1(base.W)} g</td><td><b>${r1(a.W)} g</b></td><td>${d(base.W,a.W)} g</td></tr>
+  <tr><td>Bilanciamento</td><td>${r1(base.B,2)} cm<br><small>${ptsLabel(p0)}</small></td><td><b>${r1(a.B,2)} cm</b><br><small>${ptsLabel(p1)}</small></td><td>${d(base.B,a.B,2)} cm</td></tr>
+  <tr><td>Swingweight</td><td>${r1(base.SW)}</td><td><b>${base.SW!=null?r1(a.SW):'+'+r1(a.dSW)}</b></td><td>+${r1(a.dSW)}</td></tr>
+  <tr><td>Twistweight</td><td>${r1(base.TW,2)}</td><td><b>${base.TW!=null?r1(a.TW,2):'+'+r1(a.dTW,2)}</b></td><td>+${r1(a.dTW,2)}</td></tr>
+  <tr><td>Recoil weight</td><td>${r1(rw0)}</td><td><b>${r1(rw1)}</b></td><td>${d(rw0,rw1)}</td></tr>
+  <tr><td>Centro di percussione*</td><td>${r1(c0)} cm</td><td><b>${r1(c1)} cm</b></td><td>${d(c0,c1)} cm</td></tr>
+  <tr><td>Piombo totale</td><td colspan="3">${r1(a.W-base.W)} g</td></tr></table>
+  <p class="muted small">Swingweight, twistweight e recoil weight in kg·cm². *Stima del “punto dolce” come centro di percussione con perno a 10 cm (modello a corpo rigido). Se manca lo swingweight di partenza vengono mostrati solo gli incrementi.</p>
+  <h4>Effetto atteso (stima qualitativa, non una misura)</h4><ul class="feel">${feelRows(base,a).map(r=>`<li><span>${r[0]}</span><b>${r[1]}</b></li>`).join('')}</ul>`;
+  out.innerHTML+=fiveGramHTML(base)+verifyHTML(a);bindVerify(a);
+  drawRacket(base,leads,a,c0,c1);
+  if(typeof renderStudio==='function')renderStudio();
+  $('#c-summary').value=summaryText(base,a);
+}
+function summaryText(base,a){
+  const lines=[`Racchetta: ${$('#c-name').value||'—'}`,`Base: ${r1(base.W)} g, bil. ${r1(base.B,2)} cm (${ptsLabel(ptsFromCm(base.L,base.B))}), SW ${r1(base.SW)}${base.TW!=null?', TW '+r1(base.TW,2):''}`,'Piombo:'];
+  LEADS.forEach(l=>{const g=leadToGeom(l,base);const p=POS_PRESETS.find(p=>p[0]===l.kind);lines.push(` - ${r1(l.m)} g @ ${p[1].replace(/ \(.*\)/,'')} (d ${r1(g.d)} cm${g.x?', x '+r1(g.x)+' cm':''})`);});
+  lines.push(`Risultato: ${r1(a.W)} g, bil. ${r1(a.B,2)} cm (${ptsLabel(ptsFromCm(base.L,a.B))}), SW ${base.SW!=null?r1(a.SW):'+'+r1(a.dSW)}${base.TW!=null?', TW '+r1(a.TW,2):''}`);
+  return lines.join('\n');
+}
+/* ---------- disegno SVG ---------- */
+function drawRacket(base,leads,a,c0,c1){
+  const svg=$('#rk');const L=base.L||68.58,hs=base.hs||100;const g=geo(L,hs);
+  const S=6,W=g.b*2*S+80,H=L*S+40;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const cx=W/2,Y=d=>H-10-d*S;           // d dal fondo → y
+  const ry=(g.a+g.off)*S,rx=(g.b+g.off)*S;
+  let s=`<rect x="${cx-14}" y="${Y(20)}" width="28" height="${20*S}" rx="6" class="hdl"/>`;
+  s+=`<path d="M${cx-10},${Y(20)} L${cx-rx*0.55},${Y(g.c-g.a*0.82)} M${cx+10},${Y(20)} L${cx+rx*0.55},${Y(g.c-g.a*0.82)}" class="thr"/>`;
+  s+=`<ellipse cx="${cx}" cy="${Y(g.c)}" rx="${rx}" ry="${ry}" class="hoop" id="hoop"/>`;
+  s+=`<ellipse cx="${cx}" cy="${Y(g.c)}" rx="${g.b*S}" ry="${g.a*S}" class="bed"/>`;
+  for(let h=1;h<=12;h++){const th=h*Math.PI/6;s+=`<text x="${cx+(rx+12)*Math.sin(th)}" y="${Y(g.c)-(ry+12)*Math.cos(th)+4}" class="clk">${h}</text>`;}
+  s+=`<line x1="${cx-30}" x2="${cx+30}" y1="${Y(AXIS)}" y2="${Y(AXIS)}" class="axis"/><text x="${cx+34}" y="${Y(AXIS)+4}" class="lbl">asse SW 10 cm</text>`;
+  if(base.B!=null){s+=`<circle cx="${cx-rx-18}" cy="${Y(base.B)}" r="5" class="bp0"/><text x="${cx-rx-60}" y="${Y(base.B)-8}" class="lbl">bil. ${r1(base.B)}</text>`;}
+  if(a&&Math.abs(a.B-base.B)>0.005){s+=`<circle cx="${cx-rx-18}" cy="${Y(a.B)}" r="5" class="bp1"/><text x="${cx-rx-60}" y="${Y(a.B)+16}" class="lbl n">→ ${r1(a.B)}</text>`;}
+  if(c0!=null&&isFinite(c0))s+=`<line x1="${cx-g.b*S}" x2="${cx+g.b*S}" y1="${Y(c0)}" y2="${Y(c0)}" class="cop0"/>`;
+  if(c1!=null&&isFinite(c1)&&Math.abs(c1-c0)>0.05)s+=`<line x1="${cx-g.b*S}" x2="${cx+g.b*S}" y1="${Y(c1)}" y2="${Y(c1)}" class="cop1"/>`;
+  leads.forEach(l=>{if(!l.m)return;const rr=Math.max(4,Math.min(12,3+Math.sqrt(l.m)*2));
+    const xs=l.x?[cx-l.x*S,cx+l.x*S]:[cx];xs.forEach(x=>s+=`<circle cx="${x}" cy="${Y(l.d)}" r="${rr}" class="pb"/>`);});
+  svg.innerHTML=s;
+  svg.onclick=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+    const d=(H-10-p.y)/S,x=(p.x-cx)/S;
+    if(d<22){addLead('handle',2,Math.max(0.5,+d.toFixed(1)),0);return;}
+    // punto sul telaio più vicino → ora
+    const ang=Math.atan2(x/(g.b+g.off),(d-g.c)/(g.a+g.off));let h=Math.round(((ang*6/Math.PI)+12)%12);if(h===0)h=12;
+    const map={12:'12',1:'1-11',11:'1-11',2:'2-10',10:'2-10',3:'3-9',9:'3-9',4:'4-8',8:'4-8',6:'6',5:'4-8',7:'4-8'};
+    addLead(map[h],2);};
+}
+/* ---------- setup salvati ---------- */
+function renderSetups(){
+  $('#setups').innerHTML=SETUPS.length?SETUPS.map(s=>`<div class="setup"><b>${esc(s.name)}</b> <span class="muted small">${esc(s.date)}</span>
+   <button class="ghost" data-a="load" data-id="${s.id}">Carica</button><button class="ghost" data-a="del" data-id="${s.id}">Elimina</button></div>`).join(''):'<p class="muted">Nessun setup salvato.</p>';
+  $$('#setups button').forEach(b=>b.onclick=()=>{const s=SETUPS.find(x=>x.id===b.dataset.id);
+    if(b.dataset.a==='del'){SETUPS=SETUPS.filter(x=>x!==s);LS.set('rt_setups',SETUPS);renderSetups();return;}
+    $('#c-name').value=s.name;['L','hs','W','B','SW','TW'].forEach(k=>$('#c-'+k).value=s.base[k]??'');LEADS=JSON.parse(JSON.stringify(s.leads));renderLeads();calc();});
+}
+function saveSetup(){const name=$('#c-name').value.trim()||('Setup '+(SETUPS.length+1));const base=readBase('c');
+  SETUPS.push({id:uid(),name,date:new Date().toLocaleString('it-IT'),base,leads:JSON.parse(JSON.stringify(LEADS))});LS.set('rt_setups',SETUPS);renderSetups();toast('Setup salvato');}
+
+/* ================= OBIETTIVO ================= */
+function targetCalc(){
+  const base=readBase('t');const out=$('#t-out');
+  if(base.W==null||base.B==null){out.innerHTML='<p class="warn">Inserisci peso e bilanciamento di partenza.</p>';return;}
+  const mode=$('#t-mode').value;const W2=num($('#t-W2').value),B2=num($('#t-B2').value),SW2=num($('#t-SW2').value);
+  const hk=$('#t-head').value,hd=num($('#t-hd').value)||8;
+  const hp=POS_PRESETS.find(p=>p[0]===hk);const head=clockPos(base.L,base.hs,hp[2]);
+  const p39=clockPos(base.L,base.hs,3),p12=clockPos(base.L,base.hs,12);
+  let pos,labels,t,geos;
+  if(mode==='WB'){if(W2==null||B2==null){out.innerHTML='<p class="warn">Inserisci peso e bilanciamento obiettivo.</p>';return;}
+    pos=[head.d,hd];geos=[head,{d:hd,x:0}];labels=[hp[1],'Manico @ '+hd+' cm'];t={W2,B2,SW2:null};}
+  else if(mode==='SB'){if(SW2==null||B2==null||base.SW==null){out.innerHTML='<p class="warn">Servono swingweight di partenza, swingweight e bilanciamento obiettivo.</p>';return;}
+    pos=[head.d,hd];geos=[head,{d:hd,x:0}];labels=[hp[1],'Manico @ '+hd+' cm'];t={W2:null,B2,SW2};}
+  else {if(W2==null||B2==null||SW2==null||base.SW==null){out.innerHTML='<p class="warn">Servono SW di partenza e tutti e tre gli obiettivi.</p>';return;}
+    pos=[p12.d,p39.d,hd];geos=[p12,p39,{d:hd,x:0}];labels=['Ore 12','Ore 3 e 9 (coppia)','Manico @ '+hd+' cm'];t={W2,B2,SW2};}
+  const m=solveTarget(base,pos,t);
+  if(!m){out.innerHTML='<p class="warn">Sistema non risolvibile con queste posizioni (posizioni coincidenti?).</p>';return;}
+  const neg=m.some(v=>v<-0.05);
+  const leads=m.map((v,i)=>({m:v,d:geos[i].d,x:geos[i].x}));const a=applyLeads(base,leads);
+  out.innerHTML=`<table class="res"><tr><th>Posizione</th><th>d dal fondo</th><th>Piombo</th></tr>${m.map((v,i)=>`<tr class="${v<-0.05?'neg':''}"><td>${labels[i]}</td><td>${r1(pos[i])} cm</td><td><b>${r1(v,2)} g</b></td></tr>`).join('')}</table>
+  ${neg?'<p class="warn">Una o più masse risultano negative: con il solo piombo aggiunto l’obiettivo non è raggiungibile da queste posizioni. Prova un peso o swingweight obiettivo più alto, oppure cambia posizioni.</p>':''}
+  <p>Verifica: peso <b>${r1(a.W)} g</b>, bilanciamento <b>${r1(a.B,2)} cm</b> (${ptsLabel(ptsFromCm(base.L,a.B))}), SW <b>${base.SW!=null?r1(a.SW):'+'+r1(a.dSW)}</b>${mode!=='WBS'&&base.SW!=null?'':''}</p>
+  ${neg?'':'<button id="t-apply">Applica al calcolatore</button>'}`;
+  const ap=$('#t-apply');if(ap)ap.onclick=()=>{['L','hs','W','B','SW','TW'].forEach(k=>$('#c-'+k).value=$('#t-'+k).value);
+    LEADS=m.map((v,i)=>{if(i===m.length-1)return{id:uid(),kind:'handle',m:+v.toFixed(2),d:hd,x:0};
+      const kind=mode==='WBS'?(i===0?'12':'3-9'):hk;return{id:uid(),kind,m:+v.toFixed(2),d:0,x:0};});
+    renderLeads();calc();showTab('p-calc');};
+}
+
+/* ================= MATCHING ================= */
+function renderMatchList(){
+  const rows=MY.filter(r=>{const m=lastMeas(r);return m&&m.w!=null&&m.bal!=null&&m.sw!=null;});
+  $('#mt-list').innerHTML=rows.length?rows.map(r=>{const m=lastMeas(r);return`<label class="chk"><input type="checkbox" value="${r.id}" checked> ${esc(r.name)} <span class="muted small">${r1(m.w)} g · ${r1(m.bal,2)} cm · SW ${r1(m.sw)}</span></label>`;}).join('')
+   :'<p class="muted">Servono almeno 2 racchette in “Le mie racchette” con peso, bilanciamento e swingweight misurati.</p>';
+  $('#mt-ref').innerHTML='<option value="auto">Automatico (minimo piombo comune)</option>'+rows.map(r=>`<option value="${r.id}">Uguale a: ${esc(r.name)}</option>`).join('')+'<option value="manual">Obiettivo manuale</option>';
+}
+function matchCalc(){
+  const ids=$$('#mt-list input:checked').map(i=>i.value);const out=$('#mt-out');
+  if(ids.length<2){out.innerHTML='<p class="warn">Seleziona almeno 2 racchette.</p>';return;}
+  const hd=num($('#mt-hd').value)||8;
+  const rs=ids.map(id=>{const r=MY.find(x=>x.id===id);const m=lastMeas(r);return{r,base:{L:r.L||68.58,hs:r.hs||100,W:m.w,B:m.bal,SW:m.sw,TW:m.tw}};});
+  const posOf=b=>[clockPos(b.L,b.hs,12).d,clockPos(b.L,b.hs,3).d,hd];
+  const trySol=t=>rs.map(x=>solveTarget(x.base,posOf(x.base),t));
+  const ok=sols=>sols.every(s=>s&&s.every(v=>v>=-0.02));
+  let t=null,sols=null;const ref=$('#mt-ref').value;
+  if(ref==='manual'){t={W2:num($('#mt-W').value),B2:num($('#mt-B').value),SW2:num($('#mt-SW').value)};
+    if(t.W2==null||t.B2==null||t.SW2==null){out.innerHTML='<p class="warn">Inserisci peso, bilanciamento e SW obiettivo.</p>';return;}sols=trySol(t);}
+  else if(ref!=='auto'){const x=rs.find(z=>z.r.id===ref);t={W2:x.base.W,B2:x.base.B,SW2:x.base.SW};sols=trySol(t);}
+  else{const Wm=Math.max(...rs.map(x=>x.base.W)),Sm=Math.max(...rs.map(x=>x.base.SW));
+    const Bmin=Math.min(...rs.map(x=>x.base.B))-1,Bmax=Math.max(...rs.map(x=>x.base.B))+1;let best=null;
+    // ricerca dell'obiettivo comune che minimizza il piombo totale
+    for(let dw=0;dw<=40;dw+=0.5)for(let ds=0;ds<=40;ds+=0.5)for(let B=Bmin;B<=Bmax+1e-9;B+=0.05){
+      const tt={W2:Wm+dw,B2:B,SW2:Sm+ds};const s=trySol(tt);if(!ok(s))continue;const tot=s.flat().reduce((a,b)=>a+b,0);
+      if(!best||tot<best.tot-1e-9)best={tot,t:tt,s};}
+    if(best){t=best.t;sols=best.s;}}
+  if(!t){out.innerHTML='<p class="warn">Nessun obiettivo comune trovato entro +40 g e +40 SW: le racchette sono troppo diverse per essere uguagliate solo aggiungendo piombo in queste 3 posizioni.</p>';return;}
+  const feasible=ok(sols);
+  out.innerHTML=`<p>${ref==='auto'?'Obiettivo comune con il minor piombo totale: ':'Obiettivo: '}<b>${r1(t.W2)} g</b>, bilanciamento <b>${r1(t.B2,2)} cm</b>, SW <b>${r1(t.SW2)}</b></p>
+  <table class="res"><tr><th>Racchetta</th><th>Ore 12</th><th>Ore 3+9 (tot.)</th><th>Manico @${hd} cm</th><th>Totale</th></tr>
+  ${rs.map((x,i)=>{const s=sols[i];if(!s)return`<tr><td>${esc(x.r.name)}</td><td colspan="4">non risolvibile</td></tr>`;
+   return`<tr class="${s.some(v=>v<-0.02)?'neg':''}"><td>${esc(x.r.name)}</td>${s.map(v=>`<td>${r1(v,2)} g</td>`).join('')}<td><b>${r1(s.reduce((a,b)=>a+b,0),2)} g</b></td></tr>`;}).join('')}</table>
+  ${feasible?'':'<p class="warn">Valori negativi = obiettivo non raggiungibile per quella racchetta solo aggiungendo piombo. Usa “Automatico” o alza l’obiettivo.</p>'}
+  <p class="muted small">Il twistweight non viene vincolato: il piombo a ore 3 e 9 lo aumenta. Controlla sempre con le tue misure dopo l’applicazione.</p>`;
+}
+
+function fiveGramHTML(base){if(base.SW==null)return '';const c0=cop(base.W,base.B,base.SW);
+  const spots=[['12','Ore 12 (punta)'],['2-10','Ore 10 e 2'],['handle','Manico (8 cm)'],['3-9','Ore 3 e 9'],['4-8','Ore 4 e 8'],['throat','Gola']];
+  const rows=spots.map(([k,n])=>{const g=leadToGeom({kind:k,d:8},base);const a=applyLeads(base,[{m:5,d:g.d,x:g.x}]);return{n,dc:(cop(a.W,a.B,a.SW)-c0)*10,db:(a.B-base.B)*10,ds:a.dSW};});
+  const mx=Math.max(...rows.map(r=>Math.abs(r.dc)),0.1);
+  return `<h4>Cosa fanno 5 g in ogni punto</h4><table class="res five"><tr><th>Punto</th><th>Punto dolce*</th><th></th><th>Bil.</th><th>SW</th></tr>${rows.map(r=>`<tr><td>${r.n}</td><td class="bar"><span style="${r.dc>=0?'left:50%':'right:50%'};width:${Math.abs(r.dc)/mx*50}%;background:${r.dc>=0?'#e8692a':'#2f7fd1'}"></span></td><td>${r.dc>=0?'↑ +':'↓ '}${r1(r.dc)} mm</td><td>${r.db>=0?'+':''}${r1(r.db)} mm</td><td>+${r1(r.ds)}</td></tr>`).join('')}</table>
+  <p class="muted small">*Spostamento del centro di percussione stimato (perno a 10 cm), modello a corpo rigido.</p>`;}
+function verifyHTML(a){return `<h4>Verifica con la mia misura</h4><table class="res" id="vf"><tr><th></th><th>Previsto</th><th>Misurato</th><th>Differenza</th></tr>
+  <tr><td>Peso (g)</td><td>${r1(a.W)}</td><td><input id="vf-w" type="number" step="0.1"></td><td id="vf-dw">—</td></tr>
+  <tr><td>Bilanciamento (mm)</td><td>${r1(a.B*10,0)}</td><td><input id="vf-b" type="number" step="0.5"></td><td id="vf-db">—</td></tr>
+  <tr><td>Swingweight</td><td>${a.SW!=null?r1(a.SW,0):'—'}</td><td><input id="vf-s" type="number" step="0.5"></td><td id="vf-ds">—</td></tr></table>
+  <div class="row"><button class="ghost" id="vf-save">Salva la misura nelle mie racchette</button></div>`;}
+function bindVerify(a){const set=(i,o,p)=>{const e=$('#'+i);e.oninput=()=>{const v=num(e.value);$('#'+o).textContent=v==null||p==null?'—':((v-p>=0?'+':'')+r1(v-p,1));};};
+  set('vf-w','vf-dw',a.W);set('vf-b','vf-db',a.B*10);set('vf-s','vf-ds',a.SW);
+  $('#vf-save').onclick=()=>{const w=num($('#vf-w').value),b=num($('#vf-b').value),sw=num($('#vf-s').value);if(w==null&&b==null&&sw==null){toast('Inserisci almeno una misura');return;}
+    const v=$('#c-src').value;let r=v.startsWith('my:')?MY.find(x=>x.id===v.slice(3)):null;
+    if(!r){r={id:uid(),name:($('#c-name').value||'Racchetta')+' (custom)',model:v.startsWith('db')?v:null,L:readBase('c').L,hs:readBase('c').hs,meas:[]};MY.push(r);}
+    r.meas.push({date:new Date().toISOString().slice(0,10),w,bal:b!=null?b/10:null,sw,note:'Misura dopo piombo (previsto '+r1(a.W)+' g / '+r1(a.B*10,0)+' mm / SW '+r1(a.SW,0)+')'});saveMy();fillSourceSelects();toast('Misura salvata');};}
+
+/* ================= MISURA A CASA ================= */
+function homeCalc(){const W=num($('#h-W').value),Bmm=num($('#h-B').value),SW=num($('#h-SW').value);const out=$('#h-out');
+  if(W==null||Bmm==null){out.innerHTML='<p class="muted">Inserisci almeno peso e bilanciamento.</p>';out.dataset.v='';return;}const B=Bmm/10;
+  out.innerHTML=`<table class="res"><tr><td>Peso</td><td><b>${r1(W)} g</b></td></tr><tr><td>Bilanciamento</td><td><b>${r1(Bmm,0)} mm</b> (${ptsLabel(ptsFromCm(num($('#h-L').value)||68.58,B))})</td></tr>${SW!=null?`<tr><td>Swingweight</td><td><b>${r1(SW)}</b></td></tr><tr><td>Recoil weight</td><td>${r1(recoil(W,B,SW))}</td></tr>`:''}</table>`;
+  out.dataset.v=JSON.stringify({w:W,bal:B,sw:SW});}
+function homeSave(){const v=JSON.parse($('#h-out').dataset.v||'null');if(!v){toast('Completa le misure');return;}
+  const sel=$('#h-rk').value;let r=MY.find(x=>x.id===sel);
+  if(!r){const name=prompt('Nome della racchetta','Racchetta #1');if(!name)return;r={id:uid(),name,model:null,L:num($('#h-L').value)||68.58,hs:100,meas:[]};MY.push(r);}
+  r.meas.push({date:new Date().toISOString().slice(0,10),...v,note:'Misura a casa'});saveMy();fillSourceSelects();toast('Salvata in “Le mie racchette”');}
+
+/* ================= DATABASE ================= */
+let DBSORT={k:'b',dir:1};
+function dbRow(r){const B=dbBal(r);return{...r,bal:B,ptsv:B!=null?ptsFromCm(inToCm(r.L),B):null};}
+function renderDB(){
+  const q=($('#db-q').value||'').toLowerCase(),br=$('#db-b').value,yr=$('#db-y').value,hs=$('#db-hs').value,pat=$('#db-pat').value;
+  const wmin=num($('#db-wmin').value),wmax=num($('#db-wmax').value),smin=num($('#db-smin').value),smax=num($('#db-smax').value);
+  let rows=DB.map(dbRow).filter(r=>(!q||(r.b+' '+r.m).toLowerCase().includes(q))&&(!br||r.b===br)&&(!yr||r.y==yr)&&(!hs||(hs==='97-'?r.hs<=97:hs==='98'?r.hs===98:hs==='100'?r.hs===100:r.hs>100))&&(!pat||r.pat===pat)
+    &&(wmin==null||(r.w!=null&&r.w>=wmin))&&(wmax==null||(r.w!=null&&r.w<=wmax))&&(smin==null||(r.sw!=null&&r.sw>=smin))&&(smax==null||(r.sw!=null&&r.sw<=smax)));
+  const k=DBSORT.k;rows.sort((a,b)=>{let x=a[k],y=b[k];if(k==='b'){x=a.b+a.m;y=b.b+b.m;}if(x==null)return 1;if(y==null)return -1;return(x>y?1:x<y?-1:0)*DBSORT.dir;});
+  $('#db-count').textContent=`${rows.length} di ${DB.length} modelli`;
+  $('#db-body').innerHTML=rows.map(r=>`<tr><td><input type="checkbox" class="db-c" value="${r.id}" ${CMP.has(r.id)?'checked':''}></td>
+   <td><b>${esc(r.b)}</b> ${esc(r.m)}${r.note?` <span class="note" title="${esc(r.note)}">ⓘ</span>`:''}</td><td>${r.y}</td><td>${r.hs}</td><td>${r.L}</td>
+   <td>${r.w!=null?r.w:(r.wu?'<span class="muted">'+r.wu+' n.i.</span>':'—')}</td><td>${r.bal!=null?r1(r.bal,1)+' <small>('+ptsLabel(r.ptsv)+')</small>':(r.bu?'<span class="muted">'+r.bu/10+' n.i.</span>':'—')}</td>
+   <td>${r.sw??'—'}</td><td>${r.ra??'—'}</td><td>${esc(r.pat)}</td><td class="small">${esc(r.beam||'')}</td>
+   <td class="act"><button class="ghost" data-a="calc" data-id="${r.id}" title="Carica nel calcolatore">⚖︎</button><button class="ghost" data-a="sim" data-id="${r.id}" title="Modelli simili">≈</button><button class="ghost" data-a="my" data-id="${r.id}" title="Aggiungi alle mie racchette">＋</button><a href="${r.src}" target="_blank" rel="noopener" title="${esc(r.sn)}">fonte</a></td></tr>`).join('');
+  $$('.db-c').forEach(c=>c.onchange=()=>{if(c.checked){if(CMP.size>=4){c.checked=false;toast('Massimo 4 racchette nel confronto');return;}CMP.add(c.value);}else CMP.delete(c.value);renderCmp();});
+  $$('#db-body button').forEach(b=>b.onclick=()=>{const id=b.dataset.id;
+    if(b.dataset.a==='calc'){$('#c-src').value=id;loadInto('c',id);const r=DB.find(x=>x.id===id);$('#c-name').value=r.b+' '+r.m+' '+r.y;LEADS=[];renderLeads();calc();showTab('p-calc');}
+    if(b.dataset.a==='sim')showSimilar(id);
+    if(b.dataset.a==='my'){openMyForm(null,id);showTab('p-my');}});
+  renderCmp();
+}
+function renderCmp(){
+  const rs=[...CMP].map(id=>dbRow(DB.find(r=>r.id===id)));const el=$('#db-cmp');
+  if(rs.length<2){el.innerHTML=rs.length?'<p class="muted">Seleziona almeno un’altra racchetta da confrontare.</p>':'';return;}
+  const f=[['Piatto (in²)','hs'],['Lunghezza (in)','L'],['Peso incordato (g)','w'],['Bilanciamento (cm)','bal',2],['Punti HL','ptsv',1],['Swingweight','sw'],['Recoil weight (calc.)','rw'],['Rigidità (RA)','ra'],['Schema','pat'],['Profilo (mm)','beam']];
+  rs.forEach(r=>r.rw=recoil(r.w,r.bal,r.sw));
+  el.innerHTML=`<h3>Confronto</h3><div class="scroll"><table class="res"><tr><th></th>${rs.map(r=>`<th>${esc(r.b+' '+r.m+' '+r.y)}</th>`).join('')}</tr>
+  ${f.map(([lab,k,n])=>`<tr><td>${lab}</td>${rs.map(r=>{const v=r[k];return`<td>${v==null||v===''?'—':typeof v==='number'?r1(v,n??(Number.isInteger(v)?0:1)):esc(v)}</td>`;}).join('')}</tr>`).join('')}</table></div>
+  <button class="ghost" id="cmp-clear">Svuota confronto</button>`;
+  $('#cmp-clear').onclick=()=>{CMP.clear();renderDB();};
+}
+function showSimilar(id){const r0=dbRow(DB.find(r=>r.id===id));if(r0.w==null||r0.sw==null){toast('Dati incompleti per questo modello');return;}
+  const dist=r=>Math.sqrt(Math.pow((r.w-r0.w)/8,2)+Math.pow((r.ptsv-r0.ptsv)/2,2)+Math.pow((r.sw-r0.sw)/6,2)+Math.pow((r.hs-r0.hs)/2,2)+(r.ra!=null&&r0.ra!=null?Math.pow((r.ra-r0.ra)/4,2):0));
+  const list=DB.map(dbRow).filter(r=>r.id!==id&&r.w!=null&&r.sw!=null&&r.ptsv!=null).map(r=>({r,d:dist(r)})).sort((a,b)=>a.d-b.d).slice(0,6);
+  $('#db-sim').innerHTML=`<h3>Più simili a ${esc(r0.b+' '+r0.m+' '+r0.y)}</h3><p class="muted small">Distanza su peso, bilanciamento, swingweight, piatto e RA (pesi: 8 g, 2 pt, 6 SW, 2 in², 4 RA). Indice di somiglianza numerica, non di sensazione di gioco.</p>
+  <ol>${list.map(x=>`<li>${esc(x.r.b+' '+x.r.m+' '+x.r.y)} — ${x.r.w} g, ${ptsLabel(x.r.ptsv)}, SW ${x.r.sw}, ${x.r.hs} in² <span class="muted">(indice ${r1(x.d,2)})</span></li>`).join('')}</ol>`;
+  $('#db-sim').scrollIntoView({behavior:'smooth'});
+}
+function exportDBcsv(){const h=['Marca','Modello','Anno','Piatto_in2','Lunghezza_in','Peso_incordato_g','Bilanciamento_cm','Punti_HL','Swingweight','RA','Schema','Profilo_mm','Fonte'];
+  const rows=DB.map(dbRow).map(r=>[r.b,r.m,r.y,r.hs,r.L,r.w??'',r.bal!=null?r.bal.toFixed(2):'',r.ptsv!=null?r.ptsv.toFixed(1):'',r.sw??'',r.ra??'',r.pat,r.beam||'',r.src]);
+  download('database_racchette_2025_2026.csv',[h,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n'),'text/csv');}
+
+/* ================= LE MIE RACCHETTE ================= */
+function renderMy(){
+  fillSourceSelects();
+  $('#my-list').innerHTML=MY.length?MY.map(r=>{const m=lastMeas(r);const db=r.model?DB.find(x=>x.id===r.model):null;const dr=db?dbRow(db):null;
+    const dv=(v,ref,n=1,u='')=>v==null?'—':r1(v,n)+u+(ref!=null?` <small class="${Math.abs(v-ref)>(n===2?0.3:3)?'dev':''}">(${v-ref>=0?'+':''}${r1(v-ref,n)} vs fabbrica)</small>`:'');
+    return`<div class="card"><div class="ch"><b>${esc(r.name)}</b>${db?` <span class="muted small">${esc(db.b+' '+db.m+' '+db.y)}</span>`:''}</div>
+    ${m?`<div class="grid4"><div><small>Peso</small>${dv(m.w,dr?.w,1,' g')}</div><div><small>Bilanciamento</small>${dv(m.bal,dr?.bal,2,' cm')}<br><small>${ptsLabel(ptsFromCm(r.L||68.58,m.bal))}</small></div><div><small>Swingweight</small>${dv(m.sw,dr?.sw)}</div><div><small>Twistweight</small>${r1(m.tw,2)}</div></div>
+      <p class="small muted">Ultima misura: ${esc(m.date)}${m.str?' · corde: '+esc(m.str):''}${m.note?' · '+esc(m.note):''} · recoil weight ${r1(recoil(m.w,m.bal,m.sw))}</p>`:'<p class="muted">Nessuna misura.</p>'}
+    ${r.meas&&r.meas.length>1?`<details><summary>Storico (${r.meas.length})</summary><table class="res small"><tr><th>Data</th><th>Peso</th><th>Bil.</th><th>SW</th><th>TW</th><th>RA</th><th>Note</th><th></th></tr>${r.meas.map((x,i)=>`<tr><td>${esc(x.date)}</td><td>${r1(x.w)}</td><td>${r1(x.bal,2)}</td><td>${r1(x.sw)}</td><td>${r1(x.tw,2)}</td><td>${r1(x.ra,0)}</td><td>${esc(x.note||'')}</td><td><button class="ghost" data-a="delm" data-id="${r.id}" data-i="${i}">✕</button></td></tr>`).join('')}</table></details>`:''}
+    <div class="row"><button class="ghost" data-a="meas" data-id="${r.id}">+ Nuova misura</button><button class="ghost" data-a="calc" data-id="${r.id}">Calcolatore</button><button class="ghost" data-a="edit" data-id="${r.id}">Modifica</button><button class="ghost" data-a="del" data-id="${r.id}">Elimina</button></div></div>`;}).join(''):'<p class="muted">Ancora nessuna racchetta. Aggiungi la prima con le tue misure.</p>';
+  $$('#my-list button').forEach(b=>b.onclick=()=>{const r=MY.find(x=>x.id===b.dataset.id);const a=b.dataset.a;
+    if(a==='del'){if(confirm('Eliminare '+r.name+'?')){MY=MY.filter(x=>x!==r);saveMy();renderMy();}}
+    if(a==='edit')openMyForm(r);
+    if(a==='meas')openMeasForm(r);
+    if(a==='delm'){r.meas.splice(+b.dataset.i,1);saveMy();renderMy();}
+    if(a==='calc'){fillSourceSelects();$('#c-src').value='my:'+r.id;loadInto('c','my:'+r.id);$('#c-name').value=r.name;LEADS=[];renderLeads();calc();showTab('p-calc');}});
+}
+function openMyForm(r,modelId){
+  const f=$('#my-form');f.hidden=false;f.dataset.id=r?r.id:'';
+  $('#m-name').value=r?r.name:'';$('#m-model').value=r?r.model||'':(modelId||'');
+  const db=DB.find(x=>x.id===(r?r.model:modelId));
+  $('#m-L').value=r?r.L:(db?inToCm(db.L).toFixed(2):'68.58');$('#m-hs').value=r?r.hs:(db?db.hs:100);
+  if(!r&&db)$('#m-name').value=db.b+' '+db.m+' #1';
+  $('#meas-block').hidden=!!r;['w','bal','sw','tw','ra','str','note'].forEach(k=>$('#mm-'+k).value='');$('#mm-date').value=new Date().toISOString().slice(0,10);
+  f.scrollIntoView({behavior:'smooth'});
+}
+function openMeasForm(r){openMyForm(r);$('#meas-block').hidden=false;$('#my-form').dataset.meas='1';}
+function saveMyForm(){
+  const f=$('#my-form');const id=f.dataset.id;const name=$('#m-name').value.trim();if(!name){toast('Inserisci un nome');return;}
+  let r=MY.find(x=>x.id===id);if(!r){r={id:uid(),meas:[]};MY.push(r);}
+  r.name=name;r.model=$('#m-model').value||null;r.L=num($('#m-L').value)||68.58;r.hs=num($('#m-hs').value)||100;
+  if(!$('#meas-block').hidden){const m={date:$('#mm-date').value,w:num($('#mm-w').value),bal:num($('#mm-bal').value),sw:num($('#mm-sw').value),tw:num($('#mm-tw').value),ra:num($('#mm-ra').value),str:$('#mm-str').value.trim(),note:$('#mm-note').value.trim()};
+    if([m.w,m.bal,m.sw,m.tw,m.ra].some(v=>v!=null))r.meas.push(m);}
+  saveMy();f.hidden=true;f.dataset.meas='';renderMy();toast('Salvato');
+}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function exportMyJSON(){download('mie_racchette.json',JSON.stringify({version:1,rackets:MY,setups:SETUPS},null,2),'application/json');}
+function exportMyCSV(){const h=['Racchetta','Modello','Data','Peso_g','Bilanciamento_cm','Punti_HL','Swingweight','Twistweight','RA','Corde','Note'];const rows=[];
+  MY.forEach(r=>{const db=DB.find(x=>x.id===r.model);(r.meas||[]).forEach(m=>rows.push([r.name,db?db.b+' '+db.m+' '+db.y:'',m.date,m.w??'',m.bal??'',m.bal!=null?ptsFromCm(r.L||68.58,m.bal).toFixed(1):'',m.sw??'',m.tw??'',m.ra??'',m.str||'',m.note||'']));});
+  download('mie_misure.csv',[h,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n'),'text/csv');}
+function importMyJSON(file){const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!Array.isArray(d.rackets))throw 0;
+  if(!confirm(`Importare ${d.rackets.length} racchette? Verranno aggiunte a quelle esistenti.`))return;
+  d.rackets.forEach(r=>{r.id=uid();MY.push(r);});if(Array.isArray(d.setups))d.setups.forEach(s=>{s.id=uid();SETUPS.push(s);});saveMy();LS.set('rt_setups',SETUPS);renderMy();renderSetups();toast('Importazione completata');}catch(e){alert('File non valido');}};fr.readAsText(file);}
+
+function fillHome(){$('#h-rk').innerHTML='<option value="">+ Nuova racchetta</option>'+MY.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('');}
+/* ================= v5: STUDIO INTERATTIVO + POSIZIONE LIBERA ================= */
+let ST=LS.get('rt_studio',{m:4,d:55});
+const HANDLE_END=22;
+function zoneOf(base,d){const g=geo(base.L,base.hs);if(d<HANDLE_END)return'H';if(d<g.c-(g.a+g.off))return'T';return'O';}
+// punto del telaio alla distanza d: offset laterale e ora
+function hoopAt(base,d){const g=geo(base.L,base.hs),A=g.a+g.off;if(d<g.c-A)return null;const t=Math.max(-1,Math.min(1,(d-g.c)/A));const th=Math.acos(t);return{th,h:th*6/Math.PI,x:(g.b+g.offX)*Math.sin(th)};}
+function hm(h){let t=Math.round(h*12)*5;let H=Math.floor(t/60),M=t%60;if(H===0)H=12;return H+(M?':'+String(M).padStart(2,'0'):'');}
+function placeTxt(base,d){const z=zoneOf(base,d);
+  if(z==='H')return{t:d<=1.2?'sotto il tappo del manico':'nel manico, a '+r1(d)+' cm dal fondo',pair:false,x:0};
+  if(z==='T')return{t:'gola/cuore a '+r1(d)+' cm dal fondo (dividi sui 2 bracci)',pair:false,x:0};
+  const p=hoopAt(base,d);const h=p.h;if(h<0.2)return{t:'ore 12 (punta)',pair:false,x:0};if(h>5.8)return{t:'ore 6 (ponte)',pair:false,x:0};
+  return{t:'ore '+hm(h)+' e '+hm(12-h)+' (metà per lato)',pair:true,x:p.x};}
+function leadAt(base,m,d){const p=placeTxt(base,d);return{m,d,x:p.x};}
+function curLeads(base){return LEADS.map(l=>{const g=leadToGeom(l,base);return{m:l.m,d:g.d,x:g.x};});}
+
+function drawStudio(base,leads,mov,a){
+  const svg=$('#st-svg');if(!svg)return;const L=base.L||68.58,hs=base.hs||100,g=geo(L,hs);
+  const S=10,W=(g.b+g.off)*2*S+150,H=(L+3)*S,cx=W/2+18,Y=d=>(L+1.5-d)*S;
+  const rx=(g.b+g.off)*S,ry=(g.a+g.off)*S,cy=Y(g.c);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let s=`<defs><linearGradient id="stf" x1="0" x2="1"><stop offset="0" stop-color="#3b4650"/><stop offset=".5" stop-color="#1c242b"/><stop offset="1" stop-color="#11161b"/></linearGradient>
+  <linearGradient id="stp" x1="0" x2="1"><stop offset="0" stop-color="#f3f6f8"/><stop offset=".5" stop-color="#a3acb5"/><stop offset="1" stop-color="#6c757e"/></linearGradient>
+  <pattern id="stg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="14" height="14" fill="#24303a"/><rect width="7" height="14" fill="#2e3b47"/></pattern>
+  <clipPath id="stc"><ellipse cx="${cx}" cy="${cy}" rx="${g.b*S-2}" ry="${g.a*S-2}"/></clipPath><filter id="stgl" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter></defs>`;
+  for(let d=0;d<=L;d+=5){const y=Y(d);s+=`<line x1="8" x2="${d%10?16:24}" y1="${y}" y2="${y}" stroke="#ffffff55" stroke-width="2"/>`;if(d%10===0)s+=`<text x="28" y="${y+5}" font-size="14" fill="#ffffffaa">${d}</text>`;}
+  s+=`<g clip-path="url(#stc)" stroke="#ffffff" stroke-opacity=".38" stroke-width="2">`;for(let i=-8;i<=8;i++){const x=cx+i*g.b*S/8.5;s+=`<line x1="${x}" x2="${x}" y1="${cy-ry}" y2="${cy+ry}"/>`;}for(let j=-9;j<=9;j++){const y=cy+j*g.a*S/9.5;s+=`<line y1="${y}" y2="${y}" x1="${cx-rx}" x2="${cx+rx}"/>`;}s+=`</g>`;
+  const th=4.6*Math.PI/6,ty=Y(g.c+(g.a+g.off)*Math.cos(th)),tx=rx*Math.sin(th),gy=Y(HANDLE_END);
+  s+=`<path d="M${cx-tx} ${ty} Q ${cx-tx*.3} ${(ty+gy)/2} ${cx-13} ${gy} M${cx+tx} ${ty} Q ${cx+tx*.3} ${(ty+gy)/2} ${cx+13} ${gy}" stroke="url(#stf)" stroke-width="13" fill="none" stroke-linecap="round"/>`;
+  s+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="url(#stf)" stroke-width="15"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#d8ff3e" stroke-width="2.5" stroke-opacity=".85"/>`;
+  s+=`<rect x="${cx-15}" y="${gy}" width="30" height="${Y(0)-gy}" rx="7" fill="url(#stg)" stroke="#0b0f14" stroke-width="2"/><rect x="${cx-17}" y="${Y(1.2)}" width="34" height="${1.2*S}" rx="5" fill="#d8ff3e"/>`;
+  for(let h=1;h<=12;h++){const t=h*Math.PI/6;s+=`<text x="${cx+(rx+20)*Math.sin(t)}" y="${cy-(ry+20)*Math.cos(t)+5}" font-size="13" fill="#ffffff88" text-anchor="middle">${h}</text>`;}
+  const piece=(l,act)=>{const y=Y(l.d),w=Math.max(16,Math.min(48,l.m*3.5)),col=act?'url(#stp)':'#9aa3ab';let o='';const p=hoopAt(base,l.d);
+    if(l.x&&p){const ang=Math.atan2((g.a+g.off)*Math.sin(p.th),(g.b+g.off)*Math.cos(p.th))*180/Math.PI;[-1,1].forEach(sg=>{const xx=cx+sg*l.x*S;const rot=sg<0?ang-90:90-ang;
+      if(act)o+=`<circle cx="${xx}" cy="${y}" r="20" fill="#d8ff3e" opacity=".45" filter="url(#stgl)"/>`;o+=`<rect x="${xx-7}" y="${y-w/2}" width="14" height="${w}" rx="5" fill="${col}" stroke="#0b0f14" stroke-width="1.5" transform="rotate(${-rot} ${xx} ${y})"/>`;});}
+    else{if(act)o+=`<circle cx="${cx}" cy="${y}" r="22" fill="#d8ff3e" opacity=".45" filter="url(#stgl)"/>`;o+=`<rect x="${cx-w/2}" y="${y-7}" width="${w}" height="14" rx="5" fill="${col}" stroke="#0b0f14" stroke-width="1.5"/>`;}
+    if(act)o+=`<line x1="40" x2="${cx-rx-6}" y1="${y}" y2="${y}" stroke="#d8ff3e" stroke-width="1.5" stroke-dasharray="2 4"/>`;return o;};
+  leads.forEach(l=>{if(l.m)s+=piece(l,false);});s+=piece(mov,true);
+  if(base.B!=null){const y0=Y(base.B),y1=Y(a.B);s+=`<path d="M${W-6} ${y0} l-14 -8 v16z" fill="#ffffff66"/><path d="M${W-6} ${y1} l-16 -9 v18z" fill="#d8ff3e"/><text x="${W-8}" y="${y1-13}" font-size="15" font-weight="700" fill="#d8ff3e" text-anchor="end">B ${r1(a.B,1)}</text>`;}
+  s+=`<rect width="${W}" height="${H}" fill="transparent"/>`;svg.innerHTML=s;svg._Y=Y;svg._L=L;}
+function stCard(k,v,u,dv,n){const c=dv==null||Math.abs(dv)<1e-9?'':dv>0?'up':'dn';return`<div class="st-s"><small>${k}</small><b>${v}</b> <span class="muted small">${u}</span>${dv==null?'':`<i class="${c}">${dv>=0?'+':'−'}${r1(Math.abs(dv),n)}</i>`}</div>`;}
+function renderStudio(){
+  const base=readBase('c');const svg=$('#st-svg');if(!svg)return;
+  if(base.W==null||base.B==null){svg.innerHTML='';$('#st-stats').innerHTML='<p class="warn">Inserisci peso e bilanciamento della racchetta di partenza.</p>';$('#st-where').innerHTML='';return;}
+  ST.d=Math.max(0,Math.min(base.L,ST.d));
+  const leads=curLeads(base),b0=applyLeads(base,leads),mov=leadAt(base,ST.m,ST.d),a=applyLeads(base,[...leads,mov]);
+  const sw0=b0.SW,rw0=recoil(b0.W,b0.B,b0.SW),rw1=recoil(a.W,a.B,a.SW),c0=cop(b0.W,b0.B,b0.SW),c1=cop(a.W,a.B,a.SW);
+  drawStudio(base,leads,mov,a);
+  $('#st-stats').innerHTML=stCard('Peso',r1(a.W),'g',a.W-b0.W,1)+stCard('Bilanciamento',r1(a.B,2),'cm · '+ptsLabel(ptsFromCm(base.L,a.B)),a.B-b0.B,2)+
+   (sw0!=null?stCard('Swingweight',r1(a.SW),'kg·cm²',a.SW-sw0,1):stCard('Δ Swingweight','+'+r1(a.dSW-b0.dSW),'kg·cm²',null))+
+   (rw1!=null?stCard('Recoil weight',r1(rw1),'kg·cm²',rw1-rw0,1):'')+
+   (base.TW!=null?stCard('Twistweight',r1(a.TW,2),'kg·cm²',a.TW-b0.TW,2):stCard('Δ Twistweight','+'+r1(a.dTW-b0.dTW,2),'kg·cm²',null))+
+   (c1!=null&&isFinite(c1)?stCard('Centro di percussione*',r1(c1),'cm',c1-c0,1):'');
+  const p=placeTxt(base,ST.d);
+  $('#st-where').innerHTML=`<b>${r1(ST.m)} g</b> a <b>${r1(ST.d)} cm</b> dal fondo → ${p.t}${p.pair?` · ${r1(ST.m/2,2)} g per lato`:''}<br><span class="muted small">Δ rispetto alla racchetta con i piombi già inseriti. *Stima a corpo rigido.</span>`;
+  $('#st-m').value=ST.m;$('#st-d').max=base.L.toFixed(1);$('#st-d').value=ST.d;$('#st-mv').textContent=r1(ST.m)+' g';$('#st-dv').textContent=r1(ST.d)+' cm';
+  $('#st-pre').innerHTML=[['Tappo',0.6],['Manico 8 cm',8],['Gola',null,'throat'],['Ore 12',null,12],['10–2',null,2],['3–9',null,3],['4–8',null,4],['Ore 6',null,6]].map(([t,d,k])=>{let dd=d;if(k==='throat'){const g=geo(base.L,base.hs);dd=g.c-g.a-4;}else if(k!=null)dd=clockPos(base.L,base.hs,k).d;return`<button class="ghost" data-d="${dd.toFixed(1)}">${t}</button>`;}).join('');
+  LS.set('rt_studio',ST);}
+let stRaf=0;function stUpd(){if(stRaf)return;stRaf=requestAnimationFrame(()=>{stRaf=0;renderStudio();});}
+function initStudio(){const svg=$('#st-svg');let on=false;
+  const pos=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());ST.d=Math.round(((svg._L||68.58)+1.5-p.y/10)*10)/10;stUpd();};
+  svg.addEventListener('pointerdown',e=>{on=true;try{svg.setPointerCapture(e.pointerId);}catch(_){}pos(e);e.preventDefault();});
+  svg.addEventListener('pointermove',e=>{if(on){pos(e);e.preventDefault();}});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>svg.addEventListener(t,()=>on=false));
+  $('#st-m').addEventListener('input',e=>{ST.m=+e.target.value;stUpd();});$('#st-d').addEventListener('input',e=>{ST.d=+e.target.value;stUpd();});
+  $$('[data-sm]').forEach(b=>b.addEventListener('click',()=>{ST.m=Math.max(0.5,Math.min(40,Math.round((ST.m+ +b.dataset.sm)*2)/2));stUpd();}));
+  $$('[data-sd]').forEach(b=>b.addEventListener('click',()=>{ST.d=Math.round((ST.d+ +b.dataset.sd)*10)/10;stUpd();}));
+  $('#st-pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ST.d=+b.dataset.d;stUpd();}});
+  $('#st-fix').addEventListener('click',()=>{const base=readBase('c');const l=leadAt(base,ST.m,ST.d);
+    LEADS.push(ST.d<HANDLE_END?{id:uid(),kind:'handle',m:ST.m,d:ST.d,x:0}:{id:uid(),kind:'custom',m:ST.m,d:+ST.d.toFixed(1),x:+l.x.toFixed(2)});renderLeads();calc();toast('Piombo aggiunto');});
+  renderStudio();}
+
+/* ---------- Posizione libera: il solver trova dove serve ---------- */
+function zOK(base,d,Z){return d>=0&&d<=base.L&&Z[zoneOf(base,d)];}
+function bis(f,a,b){let fa=f(a);for(let i=0;i<60;i++){const m=(a+b)/2,fm=f(m);if((fm>0)===(fa>0)){a=m;fa=fm;}else b=m;}return(a+b)/2;}
+function freeSolve(base,t,Z){const W=base.W,B=base.B,L=base.L;const n=[t.W2,t.B2,t.SW2].filter(v=>v!=null).length;let sols=[],msg='';
+  if(n===3){const M=t.W2-W;if(M<=0)return{sols,msg:'Il peso obiettivo deve essere maggiore del peso attuale.'};
+    const P=t.B2*t.W2-W*B-AXIS*M,Q=(t.SW2-base.SW)*1000,c=[];
+    for(let d1=0;d1<=L;d1+=0.1){if(!zOK(base,d1,Z))continue;const x1=d1-AXIS,den=P-M*x1;if(Math.abs(den)<1e-6)continue;const x2=(Q-M*x1*x1)/den-x1;if(Math.abs(x2-x1)<0.5)continue;
+      const m2=den/(x2-x1),m1=M-m2,d2=x2+AXIS;if(d2<d1||m1<0.25||m2<0.25||!zOK(base,d2,Z))continue;c.push([{m:m1,d:d1},{m:m2,d:d2}]);}
+    const by={};c.forEach(s=>{const k=zoneOf(base,s[0].d)+zoneOf(base,s[1].d);(by[k]=by[k]||[]).push(s);});
+    const rank={HO:0,TO:1,HT:2,OO:3,HH:4,TT:5};Object.keys(by).sort((a,b)=>(rank[a]??9)-(rank[b]??9)).forEach(k=>{const a=by[k];sols.push(a[0]);if(a.length>20)sols.push(a[Math.floor(a.length/2)]);});
+    sols=sols.slice(0,5);msg='Tre obiettivi: in generale servono due punti. Il solver scorre il primo punto lungo le zone consentite e calcola in forma esatta il secondo punto e le due masse.';}
+  else if(n===2){
+    if(t.W2==null){const K=W*(t.B2-B),Q=(t.SW2-base.SW)*1000;
+      if(Math.abs(K)<1e-6){if(Q>0&&zOK(base,t.B2,Z))sols.push([{m:Q/Math.pow(t.B2-AXIS,2),d:t.B2}]);}
+      else{const f=d=>K/(d-t.B2)*Math.pow(d-AXIS,2)-Q;let prev=null,pd=0;
+        for(let d=0;d<=L+1e-9;d+=0.05){if(!(K/(d-t.B2)>0)||!zOK(base,d,Z)||Math.abs(d-t.B2)<0.05){prev=null;continue;}const v=f(d);if(prev!=null&&(v>0)!==(prev>0)){const x=bis(f,pd,d);sols.push([{m:K/(x-t.B2),d:x}]);}prev=v;pd=d;}}
+      msg='Bilanciamento + swingweight: un solo punto. Dal bilanciamento m = W·(B′−B)/(d−B′); sostituito nello swingweight dà un’equazione in d risolta numericamente su tutta la racchetta. Il peso risulta di conseguenza.';}
+    else if(t.SW2==null){const m=t.W2-W;if(m>0){const d=(t.B2*t.W2-W*B)/m;if(zOK(base,d,Z))sols.push([{m,d}]);}msg='Peso + bilanciamento: un solo punto, d = (B′·W′ − B·W)/m. Lo swingweight risulta di conseguenza.';}
+    else{const m=t.W2-W,Q=(t.SW2-base.SW)*1000;if(m>0&&Q>=0){const k=Math.sqrt(Q/m);[AXIS+k,AXIS-k].forEach(d=>{if(zOK(base,d,Z))sols.push([{m,d}]);});}msg='Peso + swingweight: un solo punto, d = 10 + √(ΔSW/m). Il bilanciamento risulta di conseguenza.';}}
+  else if(n===1){const ms=[1,2,3,4,5,6,8,10,12];
+    if(t.SW2!=null){const Q=(t.SW2-base.SW)*1000;if(Q>0)ms.forEach(m=>{const d=AXIS+Math.sqrt(Q/m);if(zOK(base,d,Z))sols.push([{m,d}]);});}
+    else if(t.B2!=null){const K=W*(t.B2-B);ms.forEach(m=>{const d=t.B2+K/m;if(zOK(base,d,Z))sols.push([{m,d}]);});}
+    else{const m=t.W2-W;if(m>0)[B,0.6].forEach(d=>{if(zOK(base,d,Z))sols.push([{m,d}]);});}
+    msg='Un solo obiettivo: le soluzioni sono infinite. Ne mostro alcune con masse diverse (meno massa = più lontano dal punto di riferimento).';}
+  sols=sols.filter(s=>s.every(p=>p.m>0&&p.m<80));
+  if(n<3)sols.sort((a,b)=>a.reduce((s,p)=>s+p.m,0)-b.reduce((s,p)=>s+p.m,0));
+  return{sols,msg};}
+let FREE_LAST=[];
+function freeCalc(){const base=readBase('t');const out=$('#t-out');
+  if(base.W==null||base.B==null){out.innerHTML='<p class="warn">Inserisci peso e bilanciamento di partenza.</p>';return;}
+  const t={W2:$('#f-W').checked?num($('#t-W2').value):null,B2:$('#f-B').checked?num($('#t-B2').value):null,SW2:$('#f-S').checked?num($('#t-SW2').value):null};
+  const Z={H:$('#z-H').checked,T:$('#z-T').checked,O:$('#z-O').checked};
+  if([t.W2,t.B2,t.SW2].every(v=>v==null)){out.innerHTML='<p class="warn">Spunta e compila almeno un obiettivo.</p>';return;}
+  if(t.SW2!=null&&base.SW==null){out.innerHTML='<p class="warn">Per l’obiettivo swingweight serve lo swingweight di partenza.</p>';return;}
+  if(t.W2!=null&&t.W2<=base.W){out.innerHTML='<p class="warn">Il peso obiettivo deve essere maggiore del peso attuale: il piombo aggiunge solo massa.</p>';return;}
+  if(t.SW2!=null&&t.SW2<base.SW){out.innerHTML='<p class="warn">Lo swingweight obiettivo è minore di quello attuale: aggiungendo piombo non può diminuire.</p>';return;}
+  const {sols,msg}=freeSolve(base,t,Z);FREE_LAST=sols;
+  if(!sols.length){let hint='';
+    if(t.B2!=null&&t.SW2!=null&&Math.abs(t.B2-base.B)>1e-6){const K=base.W*(t.B2-base.B);let best=null;for(let d=0;d<=base.L;d+=0.05){const m=K/(d-t.B2);if(m>0&&zOK(base,d,Z)){const v=m*Math.pow(d-AXIS,2)/1000;if(!best||v<best.v)best={v,d,m};}}
+      if(best)hint=`<p>Per portare il bilanciamento a ${r1(t.B2,2)} cm servono almeno <b>+${r1(best.v)}</b> di swingweight (es. ${r1(best.m)} g a ${r1(best.d)} cm): l’obiettivo SW è incompatibile${t.W2!=null?' oppure il peso non lo consente':''}.</p>`;}
+    out.innerHTML=`<p class="warn">Nessuna soluzione con le zone consentite.</p>${hint}<p class="muted small">${msg}</p>`;return;}
+  out.innerHTML=`<p class="muted small">${msg}</p>`+sols.map((s,i)=>{const leads=s.map(p=>leadAt(base,p.m,p.d));const a=applyLeads(base,leads);
+    const rl=s.map(p=>{const pl=placeTxt(base,p.d);return pl.pair?Math.max(1,Math.round(p.m)):Math.max(0.5,Math.round(p.m*2)/2);});
+    const ar=applyLeads(base,s.map((p,j)=>leadAt(base,rl[j],p.d)));
+    const er=(v,o,n)=>o==null||v==null?'':` <span class="muted small">(scarto ${v-o>=0?'+':''}${r1(v-o,n)})</span>`;
+    return`<div class="sol ${i===0?'best':''}"><h4>${i===0?'★ Soluzione consigliata':'Alternativa '+i}</h4>
+    <table class="res">${s.map(p=>{const pl=placeTxt(base,p.d);return`<tr><td><b>${r1(p.m,2)} g</b></td><td><b>${r1(p.d)} cm</b> dal fondo</td><td>${pl.t}${pl.pair?` → ${r1(p.m/2,2)} g per lato`:''}</td></tr>`;}).join('')}</table>
+    <p class="small">Risultato: <b>${r1(a.W)} g</b>${er(a.W,t.W2,1)} · bil. <b>${r1(a.B,2)} cm</b> (${ptsLabel(ptsFromCm(base.L,a.B))})${er(a.B,t.B2,2)} · SW <b>${base.SW!=null?r1(a.SW):'+'+r1(a.dSW)}</b>${er(a.SW,t.SW2,1)}</p>
+    <p class="muted small">Con strisce reali (${rl.map(v=>r1(v)+' g').join(' + ')}): ${r1(ar.W)} g · ${r1(ar.B,2)} cm · SW ${base.SW!=null?r1(ar.SW):'+'+r1(ar.dSW)}</p>
+    <button class="f-apply" data-i="${i}">Applica al calcolatore</button></div>`;}).join('');
+  $$('.f-apply').forEach(b=>b.onclick=()=>{const s=FREE_LAST[+b.dataset.i];['L','hs','W','B','SW','TW'].forEach(k=>$('#c-'+k).value=$('#t-'+k).value);
+    LEADS=s.map(p=>{const l=leadAt(base,+p.m.toFixed(2),p.d);return p.d<HANDLE_END?{id:uid(),kind:'handle',m:l.m,d:+p.d.toFixed(1),x:0}:{id:uid(),kind:'custom',m:l.m,d:+p.d.toFixed(1),x:+l.x.toFixed(2)};});
+    renderLeads();calc();showTab('p-calc');toast('Soluzione applicata');});}
+function targetDispatch(){const free=$('#t-mode').value==='FREE';$('#f-box').hidden=!free;$('#t-head-w').hidden=free||$('#t-mode').value==='WBS';$('#t-hd').closest('label').hidden=free;if(free)freeCalc();else targetCalc();}
+
+/* ================= INIT ================= */
+function init(){
+  $$('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+  fillSourceSelects();
+  // filtri DB
+  $('#db-b').innerHTML='<option value="">Tutte le marche</option>'+[...new Set(DB.map(r=>r.b))].map(b=>`<option>${b}</option>`).join('');
+  $('#db-pat').innerHTML='<option value="">Tutti gli schemi</option>'+[...new Set(DB.map(r=>r.pat))].sort().map(b=>`<option>${b}</option>`).join('');
+  ['#db-q','#db-b','#db-y','#db-hs','#db-pat','#db-wmin','#db-wmax','#db-smin','#db-smax'].forEach(s=>$(s).oninput=renderDB);
+  $$('#db-head th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;DBSORT=DBSORT.k===k?{k,dir:-DBSORT.dir}:{k,dir:1};renderDB();});
+  $('#db-csv').onclick=exportDBcsv;
+  // calcolatore
+  $('#c-src').onchange=e=>{loadInto('c',e.target.value);const s=specFromSource(e.target.value);if(s)$('#c-name').value=s.name;renderLeads();calc();};
+  ['L','hs','W','B','SW','TW'].forEach(k=>$('#c-'+k).oninput=()=>{renderLeads();calc();});
+  $('#c-addpos').innerHTML=POS_PRESETS.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join('');
+  $('#c-add').onclick=()=>addLead($('#c-addpos').value,num($('#c-addm').value)||2);
+  $('#c-clear').onclick=()=>{LEADS=[];renderLeads();calc();};
+  $('#c-save').onclick=saveSetup;
+  $('#c-copy').onclick=()=>{const t=$('#c-summary');t.select();try{navigator.clipboard.writeText(t.value);}catch(e){document.execCommand('copy');}toast('Riepilogo copiato');};
+  $('#c-tomy').onclick=()=>{const base=readBase('c');if(base.W==null){toast('Nessun dato');return;}const a=applyLeads(base,LEADS.map(l=>{const g=leadToGeom(l,base);return{m:l.m,d:g.d,x:g.x};}));
+    const v=$('#c-src').value;let r=v.startsWith('my:')?MY.find(x=>x.id===v.slice(3)):null;
+    if(!r){r={id:uid(),name:($('#c-name').value||'Racchetta')+' (custom)',model:v.startsWith('db')?v:null,L:base.L,hs:base.hs,meas:[]};MY.push(r);}
+    r.meas.push({date:new Date().toISOString().slice(0,10),w:+a.W.toFixed(1),bal:+a.B.toFixed(2),sw:a.SW!=null?+a.SW.toFixed(1):null,tw:a.TW!=null?+a.TW.toFixed(2):null,note:'Valori CALCOLATI dopo piombo – verifica con misura'});
+    saveMy();fillSourceSelects();toast('Aggiunto a “Le mie racchette” come valore calcolato');};
+  // obiettivo
+  $('#t-src').onchange=e=>{loadInto('t',e.target.value);targetDispatch();};
+  $('#t-head').innerHTML=POS_PRESETS.filter(p=>p[2]!=null).map(p=>`<option value="${p[0]}">${p[1]}</option>`).join('');
+  ['L','hs','W','B','SW','TW','W2','B2','SW2','hd','mode','head'].forEach(k=>{const e=$('#t-'+k);if(e.tagName==='SELECT')e.onchange=targetDispatch;else e.oninput=targetDispatch;});
+  ['f-W','f-B','f-S','z-H','z-T','z-O'].forEach(k=>$('#'+k).onchange=targetDispatch);
+
+  // matching
+  $('#mt-go').onclick=matchCalc;$('#mt-ref').onchange=()=>{$('#mt-manual').hidden=$('#mt-ref').value!=='manual';};
+  ['W','B','L','SW'].forEach(k=>$('#h-'+k).oninput=homeCalc);$('#h-save').onclick=homeSave;
+  // mie racchette
+  $('#my-add').onclick=()=>openMyForm(null);$('#my-save').onclick=saveMyForm;$('#my-cancel').onclick=()=>{$('#my-form').hidden=true;};
+  $('#m-model').onchange=e=>{const db=DB.find(x=>x.id===e.target.value);if(db){$('#m-L').value=inToCm(db.L).toFixed(2);$('#m-hs').value=db.hs;if(!$('#m-name').value)$('#m-name').value=db.b+' '+db.m;}};
+  $('#my-json').onclick=exportMyJSON;$('#my-csv').onclick=exportMyCSV;$('#my-imp').onchange=e=>{if(e.target.files[0])importMyJSON(e.target.files[0]);e.target.value='';};
+  // default: Pure Aero 2026
+  $('#c-src').value='db0';loadInto('c','db0');$('#c-name').value='Babolat Pure Aero 2026';
+  $('#t-src').value='db0';loadInto('t','db0');
+  initStudio();renderLeads();calc();renderSetups();renderDB();renderMy();targetDispatch();
+  showTab(LS.get('rt_tab','p-calc'));
+}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+</body></html>
